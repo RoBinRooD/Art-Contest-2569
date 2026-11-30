@@ -103,7 +103,8 @@
         el('p', { text }), field,
         el('div', { cls: 'row' }, ok, el('button', { cls: 'secondary', text: cancelText, on: { click: () => done(null) } })));
       dlg.addEventListener('cancel', e => { e.preventDefault(); done(null); });   // Esc
-      if (field) field.addEventListener('keydown', e => { if (e.key === 'Enter') done(field.value); });
+      // preventDefault: otherwise the same Enter press "clicks" the button that regains focus and reopens the box
+      if (field) field.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); done(field.value); } });
       document.body.appendChild(dlg);
       dlg.showModal();
       (field || ok).focus();
