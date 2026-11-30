@@ -460,7 +460,7 @@
   async function toggleOpen() {
     const cur = Store.state['setting:certOpen'];
     const open = Store.val('setting:certOpen') === true;
-    if (!open && !confirm('เปิดให้ครูดาวน์โหลดเกียรติบัตร? ตรวจรายชื่อครบแล้วใช่ไหม')) return;
+    if (!open && !(await App.confirmBox('เปิดให้ครูดาวน์โหลดเกียรติบัตร? ตรวจรายชื่อครบแล้วใช่ไหม'))) return;
     await Store.set('setting:certOpen', !open, cur ? cur.v : 0);
   }
 

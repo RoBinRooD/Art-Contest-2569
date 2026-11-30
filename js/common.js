@@ -88,8 +88,33 @@
     return [];
   }
 
+  // In-page question boxes. The browser's own confirm()/prompt() can be switched off ("don't show dialogs again")
+  // and then silently answer "no", which would block locking the results or fixing a name on the day.
+  function ask(text, { input = false, value = '', okText = 'ตกลง', cancelText = 'ยกเลิก' } = {}) {
+    if (typeof HTMLDialogElement === 'undefined') {            // very old browser: fall back to the built-in boxes
+      return Promise.resolve(input ? window.prompt(text, value) : (window.confirm(text) ? true : null));
+    }
+    return new Promise(resolve => {
+      const field = input ? el('input', { attrs: { type: 'text', autocomplete: 'off' } }) : null;
+      if (field) field.value = value;
+      const done = v => { dlg.close(); dlg.remove(); resolve(v); };
+      const ok = el('button', { text: okText, on: { click: () => done(field ? field.value : true) } });
+      const dlg = el('dialog', { cls: 'ask' },
+        el('p', { text }), field,
+        el('div', { cls: 'row' }, ok, el('button', { cls: 'secondary', text: cancelText, on: { click: () => done(null) } })));
+      dlg.addEventListener('cancel', e => { e.preventDefault(); done(null); });   // Esc
+      if (field) field.addEventListener('keydown', e => { if (e.key === 'Enter') done(field.value); });
+      document.body.appendChild(dlg);
+      dlg.showModal();
+      (field || ok).focus();
+      if (field) field.select();
+    });
+  }
+  const confirmBox = (text, okText) => ask(text, { okText }).then(v => v === true);
+  const promptBox = (text, value) => ask(text, { input: true, value });
+
   function actor() { try { return localStorage.getItem(ACTOR_STORE) || 'admin'; } catch (e) { return 'admin'; } }
   function setActor(n) { try { localStorage.setItem(ACTOR_STORE, n.trim()); } catch (e) { /* ignore */ } }
 
-  window.App = { LEVEL_ORDER, LEVEL_SHORT, LEVEL_FULL, AWARD_LABEL, DEFAULT_HM, el, tag, timeOf, dateTimeOf, fold, sortTeams, Store, presentMembers, actor, setActor };
+  window.App = { LEVEL_ORDER, LEVEL_SHORT, LEVEL_FULL, AWARD_LABEL, DEFAULT_HM, el, tag, timeOf, dateTimeOf, fold, sortTeams, Store, presentMembers, actor, setActor, confirmBox, promptBox };
 })();

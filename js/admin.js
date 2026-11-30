@@ -294,12 +294,12 @@
     if (m.warnings.includes('latin')) line.appendChild(tag('ชื่อภาษาอังกฤษ', 'muted'));
     if (m.warnings.includes('no_surname')) line.appendChild(tag('ไม่มีนามสกุล', 'muted'));
     const actions = el('span', { cls: 'ci-actions' },
-      el('button', { cls: 'link', text: 'แก้ชื่อ', on: { click: () => {
-        const v = prompt('ชื่อที่จะพิมพ์บนเกียรติบัตร (คำนำหน้าติดชื่อ เว้นวรรค 1 ครั้งก่อนนามสกุล)', m.printName);
+      el('button', { cls: 'link', text: 'แก้ชื่อ', on: { click: async () => {
+        const v = await App.promptBox('ชื่อที่จะพิมพ์บนเกียรติบัตร (คำนำหน้าติดชื่อ เว้นวรรค 1 ครั้งก่อนนามสกุล)', m.printName);
         if (v && v.trim() && v.trim() !== m.printName) setName(v.trim(), 'correction');
       } } }),
-      el('button', { cls: 'link', text: 'เปลี่ยนตัว', on: { click: () => {
-        const v = prompt(`นักเรียนที่มาแข่งแทน ${m.basePrint}\nพิมพ์ชื่อเต็มพร้อมคำนำหน้า เช่น เด็กหญิงสมใจ ใจดี`, '');
+      el('button', { cls: 'link', text: 'เปลี่ยนตัว', on: { click: async () => {
+        const v = await App.promptBox(`นักเรียนที่มาแข่งแทน ${m.basePrint}\nพิมพ์ชื่อเต็มพร้อมคำนำหน้า เช่น เด็กหญิงสมใจ ใจดี`, '');
         if (v && v.trim()) setName(v.trim(), 'substitute');
       } } }),
       m.override ? el('button', { cls: 'link', text: 'ยกเลิกการแก้', on: { click: () => setName(null) } }) : null);
@@ -364,7 +364,7 @@
     sel.value = r.team || '';
     sel.addEventListener('change', () => guarded(async () => {
       const team = sel.value;
-      if (r.team && team !== r.team && !confirm(`เปลี่ยนจาก ${Store.team(r.team)?.short || r.team} เป็น ${team ? Store.team(team).short : '(ว่าง)'} ?`)) { sel.value = r.team; return; }
+      if (r.team && team !== r.team && !(await App.confirmBox(`เปลี่ยนจาก ${Store.team(r.team)?.short || r.team} เป็น ${team ? Store.team(team).short : '(ว่าง)'} ?`))) { sel.value = r.team; return; }
       await Store.set(r.key, { level: r.level, award: r.award, order: r.order, team }, r.v);
     }));
 
@@ -380,7 +380,7 @@
       if (t.statusClass === 'cancelled') info.appendChild(tag('ถูกยกเลิกในระบบรับสมัคร', 'bad'));
     }
     const del = !locked ? el('button', { cls: 'link', text: 'ลบช่อง', on: { click: () => guarded(async () => {
-      if (!confirm('ลบช่องรางวัลนี้? (ใช้เมื่อรางวัลนี้ไม่มีผู้ได้รับ)')) return;
+      if (!(await App.confirmBox('ลบช่องรางวัลนี้? (ใช้เมื่อรางวัลนี้ไม่มีผู้ได้รับ)'))) return;
       await Store.set(r.key, null, r.v);
     }) } }) : null;
     return el('div', { cls: 'aw-row' }, el('span', { cls: 'aw-num', text: number ? String(number) : '' }), sel, del, info);
@@ -397,7 +397,7 @@
           el('a', { cls: 'btn', text: 'พิมพ์รายชื่อสำหรับพิธีกร', attrs: { href: 'print.html#mc', target: '_blank', rel: 'noopener' } }),
           el('button', { cls: 'secondary', text: 'ดาวน์โหลดรายชื่อสำหรับทำเกียรติบัตรรางวัล', on: { click: downloadWinners } }),
           el('button', { cls: 'secondary', text: 'ปลดล็อก', on: { click: () => guarded(async () => {
-            if (!confirm('ปลดล็อกผล? ใช้เมื่อต้องแก้ผลรางวัลเท่านั้น')) return;
+            if (!(await App.confirmBox('ปลดล็อกผล? ใช้เมื่อต้องแก้ผลรางวัลเท่านั้น'))) return;
             await Store.set('lock', { locked: false }, lock.v);
           }) } })));
       return;
@@ -406,7 +406,7 @@
       el('h2', { text: 'ล็อกผล' }),
       el('p', { cls: 'muted', text: 'ก่อนล็อก ให้อีกคนอ่านทวนกับแบบฟอร์มที่ประธานกรรมการเซ็นทีละระดับ ระบบจะไม่ยอมล็อกถ้ายังมีช่องรางวัลว่าง หรือมีทีมที่ยังไม่ได้บันทึกการมาแข่ง' }),
       el('button', { text: 'ล็อกผลรางวัล', on: { click: () => guarded(async () => {
-        if (!confirm('ยืนยันล็อกผลรางวัลทุกระดับ?')) return;
+        if (!(await App.confirmBox('ยืนยันล็อกผลรางวัลทุกระดับ?', 'ล็อกผล'))) return;
         await Store.set('lock', { locked: true }, lock ? lock.v : 0);
         flash('ล็อกผลแล้ว', 'ok');
       }) } }));
@@ -443,7 +443,7 @@
 
   // ---- check-in by student helpers: QR to checkin.html with the staff key; this tab refreshes itself meanwhile
   async function showStaffQr(renew) {
-    if (renew && !confirm('เปลี่ยนคีย์เช็กชื่อ? ลิงก์/QR ที่แจกไปแล้วจะใช้ไม่ได้ ต้องให้นักศึกษาสแกนใหม่')) return;
+    if (renew && !(await App.confirmBox('เปลี่ยนคีย์เช็กชื่อ? ลิงก์/QR ที่แจกไปแล้วจะใช้ไม่ได้ ต้องให้นักศึกษาสแกนใหม่'))) return;
     const r = await Api.call(renew ? 'staffNewKey' : 'staffLink', {}, { retries: 0 });
     const base = location.origin + location.pathname.replace(/[^/]*$/, '');
     const url = `${base}checkin.html?openExternalBrowser=1#s=${r.staffKey}`;

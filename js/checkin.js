@@ -108,8 +108,8 @@
     box.append(el('div', { cls: 'acts' },
       el('button', { cls: 'ok', text: 'มาครบ', on: { click: () => save(t, 'present') } }),
       el('button', { cls: 'warn', text: 'มาไม่ครบ…', on: { click: () => { editing = t.code; render(); } } }),
-      el('button', { cls: 'bad', text: 'ไม่มา', on: { click: () => { if (confirm(`ทีม ${t.short} ไม่มาเลยทั้งทีม?`)) save(t, 'absent'); } } })));
-    if (a.state !== 'unknown') box.append(el('button', { cls: 'link', text: 'ล้างการบันทึกของทีมนี้', on: { click: () => { if (confirm(`ล้างการบันทึกทีม ${t.short}?`)) save(t, 'unknown'); } } }));
+      el('button', { cls: 'bad', text: 'ไม่มา', on: { click: async () => { if (await App.confirmBox(`ทีม ${t.short} ไม่มาเลยทั้งทีม?`, 'ไม่มา')) save(t, 'absent'); } } })));
+    if (a.state !== 'unknown') box.append(el('button', { cls: 'link', text: 'ล้างการบันทึกของทีมนี้', on: { click: async () => { if (await App.confirmBox(`ล้างการบันทึกทีม ${t.short}?`)) save(t, 'unknown'); } } }));
     return box;
   }
 
