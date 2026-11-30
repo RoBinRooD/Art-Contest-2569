@@ -212,6 +212,36 @@
     // On paper the footer goes in the page margin, so it never covers the last lines of a long list.
     $('pageFooterStyle').textContent = `@page { @bottom-right { content: "${foot.replace(/["\\]/g, '')}"; font-size: 8pt; color: #555; } }`;
     document.title = $('section').selectedOptions[0].textContent + ' — พิมพ์';
+    countCheck(name);
+  }
+
+  // Counts what is actually on the sheets against the live registration, so a print run is known to be complete.
+  function countCheck(name) {
+    const teams = Store.activeTeams(), n = teams.length, out = $('out');
+    const students = teams.reduce((a, t) => a + t.members.length, 0);
+    const per = LEVEL_ORDER.map(k => `${LEVEL_SHORT[k]} ${teams.filter(t => t.levelKey === k).length}`).join(' · ');
+    const uniq = sel => new Set([...out.querySelectorAll(sel)].map(e => e.textContent)).size;
+    const made = {
+      slips: ['ใบทีม', uniq('.slip .slip-head .code')],
+      stickers: ['สติกเกอร์', uniq('.label .code')],
+      cards: ['ป้ายรหัส', uniq('.card .code')],
+      judges: ['รหัสในแบบฟอร์มกรรมการ', uniq('.codes .code')],
+      master: ['แถวในใบรายชื่อรวม', uniq('table.master td.code')]
+    }[name];
+    const r = Store.roster, box = $('countCheck'), parts = [];
+    const banner = (kind, text) => parts.push(el('div', { attrs: { style: `padding:6px 10px;border-radius:6px;margin-top:6px;font-weight:600;color:#fff;background:${kind === 'ok' ? '#1e7a3c' : '#b3261e'}` }, text }));
+    if (made) {
+      const names = name === 'slips' ? out.querySelectorAll('.slip tbody tr').length : name === 'master' ? out.querySelectorAll('table.master td:nth-child(3) div').length : null;
+      const ok = made[1] === n && (names === null || names === students);
+      banner(ok ? 'ok' : 'bad', `${ok ? '✓ ครบ' : '✗ ไม่ครบ'}: ${made[0]} ${made[1]} จาก ${n} ทีมในตารางรับสมัคร${names !== null ? ` · รายชื่อนักเรียน ${names} จาก ${students} คน` : ''} (${per})`);
+    } else if (name !== 'station') {
+      parts.push(el('div', { attrs: { style: 'margin-top:6px' }, text: `ตารางรับสมัคร: ${n} ทีม · ${students} คน (${per})` }));
+    }
+    if (r.fromSnapshot) banner('bad', 'อ่านตารางรับสมัครสดไม่สำเร็จ — กำลังใช้ข้อมูลสำรองครั้งก่อน อาจไม่ใช่ข้อมูลล่าสุด กดโหลดหน้านี้ใหม่ก่อนพิมพ์');
+    if ((r.problems || []).length) banner('bad', `ตารางรับสมัครมี ${r.problems.length} แถวที่ต้องตรวจ (ดูแท็บรายชื่อในหน้าแอดมิน) — แก้ก่อนพิมพ์`);
+    const cancelled = (r.counts && r.counts.cancelled) || 0;
+    if (cancelled) parts.push(el('div', { attrs: { style: 'margin-top:6px' }, text: `ไม่รวมทีมที่ยกเลิก ${cancelled} ทีม` }));
+    box.replaceChildren(...parts);
   }
 
   // ---------------------------------------------------------------- demo data (fictional)
