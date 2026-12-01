@@ -212,7 +212,26 @@
       el('div', { cls: 'qr-note', text: 'คุณครู: สแกน QR บนหางบัตรใบทีมได้เลย ไม่ต้องกรอกอะไร' }))];
   }
 
-  const SECTIONS = { slips, stickers, cards, judges, master, station, mc, certqr };
+  // One small tag per school, to cut out and staple onto that school's bundle of stickers and code cards.
+  // Sorted by school name (ignoring the word โรงเรียน), numbered, 8 to an A4 sheet.
+  function bundles() {
+    const key = s => (s || '').replace(/\s+/g, ' ').trim();
+    const sortKey = s => s.replace(/^โรงเรียน/, '').trim();
+    const m = new Map();
+    Store.activeTeams().forEach(t => { const k = key(t.school) || '(ไม่ระบุโรงเรียน)'; if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
+    const schools = [...m.entries()].sort((a, b) => sortKey(a[0]).localeCompare(sortKey(b[0]), 'th'));
+    const tags = schools.map(([school, teams], i) => el('div', { cls: 'bundle' },
+      el('div', { cls: 'b-top' }, el('span', { cls: 'b-no', text: `${i + 1}/${schools.length}` }), el('span', { cls: 'b-count', text: `${teams.length} ทีม · สติกเกอร์ ${teams.length} · ป้ายรหัส ${teams.length}` })),
+      el('div', { cls: 'b-school' + (school.length > 34 ? ' long' : ''), text: school }),
+      el('div', { cls: 'b-teams' + (teams.length > 6 ? ' many' : '') }, teams.map(t => el('div', { cls: 'b-team' },
+        el('span', { cls: 'code', text: t.short }), el('span', { cls: 'b-lv', text: LEVEL_SHORT[t.levelKey] || t.levelKey })))),
+      el('div', { cls: 'b-foot', text: [...new Set(teams.flatMap(t => t.teacherNames || []))].slice(0, 3).join(' · ') })));
+    const pages = [];
+    for (let i = 0; i < tags.length; i += 8) pages.push(el("div", { cls: "bundles" }, tags.slice(i, i + 8)));
+    return pages;
+  }
+
+  const SECTIONS = { slips, stickers, cards, judges, master, station, mc, certqr, bundles };
 
   function render() {
     const name = (location.hash || '#slips').slice(1);
@@ -220,6 +239,10 @@
     $('section').value = SECTIONS[name] ? name : 'slips';
     $('out').replaceChildren(...fn());
     if (fn === slips) packSlips();
+    // a school with very many teams: squeeze its tag in steps until everything shows
+    if (fn === bundles) $('out').querySelectorAll('.bundle').forEach(b => {
+      for (const c of ['tight', 'tighter']) { if (b.scrollHeight <= b.clientHeight + 1) break; b.classList.add(c); }
+    });
     const r = Store.roster;
     const foot = `${DEMO ? 'ข้อมูลตัวอย่าง (ไม่ใช่ข้อมูลจริง) · ' : ''}ข้อมูลตาราง ณ ${App.dateTimeOf(r.readAt)} · ${r.counts.teams} ทีม · ${r.counts.students} คน · ระบบเกียรติบัตร 2569`;
     $('footer').textContent = foot;
@@ -240,7 +263,8 @@
       stickers: ['สติกเกอร์', uniq('.label .code')],
       cards: ['ป้ายรหัส', uniq('.card .code')],
       judges: ['รหัสในแบบฟอร์มกรรมการ', uniq('.codes .code')],
-      master: ['แถวในใบรายชื่อรวม', uniq('table.master td.code')]
+      master: ['แถวในใบรายชื่อรวม', uniq('table.master td.code')],
+      bundles: ['ทีมบนป้ายแยกโรงเรียน', uniq('.bundle .code')]
     }[name];
     const r = Store.roster, box = $('countCheck'), parts = [];
     const banner = (kind, text) => parts.push(el('div', { attrs: { style: `padding:6px 10px;border-radius:6px;margin-top:6px;font-weight:600;color:#fff;background:${kind === 'ok' ? '#1e7a3c' : '#b3261e'}` }, text }));
