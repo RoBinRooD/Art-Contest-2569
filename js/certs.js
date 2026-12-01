@@ -56,6 +56,8 @@
     return { canvas: c, small: px < 76 * sx || (school && spx < 46 * sx) };
   }
 
+  const certHash = (name, school) => fnv(`${name}|${school}|${LAYOUT}|${certShift}|${Poster.font}|${templateSig}`);
+
   function renderSummary() {
     const box = $('certSummary');
     if (!Store.roster) return;
@@ -64,6 +66,8 @@
     const count = role => all.filter(m => m.role === role).length;
     const open = Store.val('setting:certOpen') === true;
     const done = all.filter(m => Store.val('cert:' + m.sid)).length;
+    // uploaded, but the name (or the layout) changed since - e.g. a helper corrected a name on the phone
+    const stale = templateSig ? p.reduce((n, x) => n + x.members.filter(m => { const c = Store.val('cert:' + m.sid); return c && c.hash !== certHash(m.name, x.team.school); }).length, 0) : 0;
     const noTeacher = p.filter(x => !x.members.some(m => m.role === 'teacher')).length;
     box.replaceChildren(...[
       el('div', { cls: 'stats' },
@@ -71,6 +75,7 @@
           ['อัปโหลดแล้ว', `${done} / ${all.length}`]].map(([l, v]) => el('div', { cls: 'stat' }, el('b', { text: String(v) }), l))),
       done < all.length ? el('div', { cls: 'banner warn', text: `ยังไม่ได้อัปโหลด ${all.length - done} ใบ — กด "อัปโหลดและเผยแพร่" (ทำล่วงหน้าก่อนวันงานได้ ไม่ต้องรอล็อกผล)` })
         : el('div', { cls: 'banner ok', text: 'อัปโหลดครบทุกคนแล้ว (ถ้าแก้ชื่อหรือเปลี่ยนตัวภายหลัง ให้กดอัปโหลดอีกครั้ง ระบบส่งเฉพาะใบที่เปลี่ยน)' }),
+      stale ? el('div', { cls: 'banner bad', text: `มี ${stale} ใบที่ชื่อถูกแก้หลังอัปโหลด — กด "อัปโหลดและเผยแพร่" อีกครั้ง (ส่งเฉพาะใบที่เปลี่ยน)` }) : null,
       noTeacher ? el('div', { cls: 'banner warn', text: `${noTeacher} ทีมไม่มีชื่อครูในตารางรับสมัคร (ทีมเหล่านี้มีเฉพาะเกียรติบัตรนักเรียน)` }) : null,
       el('div', { cls: 'banner ' + (open ? 'ok' : 'warn'), text: open ? 'เปิดให้ดาวน์โหลดอยู่' : 'ยังไม่เปิดให้ดาวน์โหลด — ผู้เข้าร่วมสแกน QR แล้วจะยังไม่เห็นเกียรติบัตร' })].filter(Boolean));
     $('certOpen').textContent = open ? 'ปิดการดาวน์โหลด' : 'เปิดให้ดาวน์โหลด';
@@ -410,7 +415,7 @@
       const todo = [];
       let sent = 0, same = 0;
       items.forEach(it => {
-        const hash = fnv(`${it.name}|${it.team.school}|${LAYOUT}|${certShift}|${Poster.font}|${templateSig}`);
+        const hash = certHash(it.name, it.team.school);
         const cur = Store.val('cert:' + it.sid);
         if (cur && cur.hash === hash) same++; else todo.push({ it, hash });
       });
