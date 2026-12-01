@@ -92,3 +92,25 @@ table.form th { background: #eee; font-size: 10.5pt; }
 .qr-step { display: flex; gap: 5mm; align-items: baseline; text-align: left; font-size: 17pt; margin: 5mm 12mm 0; }
 .qr-step b { flex: none; width: 11mm; height: 11mm; line-height: 11mm; border-radius: 50%; border: 0.6mm solid #000; color: #000; text-align: center; font-size: 15pt; }
 .qr-note { margin-top: 9mm; font-size: 14pt; font-weight: 600; }
+
+/* school tags for the hand-out bundles: 8 per A4 (2 x 4), cut along the dashed lines */
+.bundles { display: grid; grid-template-columns: repeat(2, 95mm); grid-auto-rows: 68mm; justify-content: center; break-after: page; }
+.bundle { border: 0.2mm dashed #999; padding: 4mm 5mm; display: flex; flex-direction: column; overflow: hidden; }
+.b-top { display: flex; justify-content: space-between; font-size: 9.5pt; color: #333; }
+.b-no { font-weight: 700; font-size: 12pt; color: #000; }
+.b-school { font-size: 20pt; font-weight: 700; line-height: 1.15; margin: 2mm 0 3mm; }
+.b-school.long { font-size: 15pt; }
+.b-teams { display: flex; flex-wrap: wrap; gap: 1.5mm 3mm; align-content: flex-start; flex: 1; }
+.b-team { border: 0.3mm solid #000; border-radius: 1.5mm; padding: 0.8mm 2mm; display: flex; align-items: baseline; gap: 2mm; }
+.b-team .code { font-size: 17pt; }
+.b-lv { font-size: 9pt; }
+.b-teams.many .b-team .code { font-size: 13pt; }
+.b-teams.many .b-lv { font-size: 8pt; }
+.b-foot { font-size: 9pt; color: #333; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bundle.tight .b-school { font-size: 13pt; margin: 1mm 0 2mm; }
+.bundle.tight .b-team { padding: 0.4mm 1.5mm; gap: 1.2mm; }
+.bundle.tight .b-team .code { font-size: 12pt; }
+.bundle.tight .b-teams { gap: 1mm 2mm; }
+.bundle.tighter .b-lv { display: none; }
+.bundle.tighter .b-team .code { font-size: 11pt; }
+.bundle.tighter .b-school { font-size: 11pt; }
