@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>เช็กชื่อผู้เข้าแข่งขัน — ระบบเกียรติบัตร 2569</title>
-  <link rel="stylesheet" href="css/app.css?v=20261201c">
+  <link rel="stylesheet" href="css/app.css?v=20261201d">
   <style>
     main { padding-bottom: 80px; }
     .bar { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 8px 0; }
@@ -30,6 +30,13 @@
     .acts .ok { background: var(--ok); color: #fff; }
     .acts .warn { background: var(--warn); color: #fff; }
     .acts .bad { background: var(--bad); color: #fff; }
+    .person { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; padding: 3px 0; }
+    .person button { margin-left: auto; padding: 4px 8px; font-size: 15px; }
+    dialog.name-edit { width: min(480px, 94vw); box-sizing: border-box; }
+    dialog.name-edit label { display: block; font-size: 14px; margin-top: 8px; }
+    dialog.name-edit select, dialog.name-edit input { width: 100%; box-sizing: border-box; font-size: 18px; padding: 10px; margin: 2px 0 0; }
+    dialog.name-edit select { border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font-family: inherit; }
+    dialog.name-edit .preview { font-size: 20px; font-weight: 700; margin: 2px 0 12px; }
     .toast { position: fixed; left: 12px; right: 12px; bottom: 12px; z-index: 9; }
   </style>
 </head>
@@ -56,9 +63,9 @@
     </section>
   </main>
   <div class="toast" id="toast"></div>
-  <script src="config.js?v=20261201c"></script>
-  <script src="js/api.js?v=20261201c"></script>
-  <script src="js/common.js?v=20261201c"></script>
-  <script src="js/checkin.js?v=20261201c"></script>
+  <script src="config.js?v=20261201d"></script>
+  <script src="js/api.js?v=20261201d"></script>
+  <script src="js/common.js?v=20261201d"></script>
+  <script src="js/checkin.js?v=20261201d"></script>
 </body>
 </html>
