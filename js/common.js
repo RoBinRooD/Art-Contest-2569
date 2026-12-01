@@ -114,8 +114,14 @@
   const confirmBox = (text, okText) => ask(text, { okText }).then(v => v === true);
   const promptBox = (text, value) => ask(text, { input: true, value });
 
+  // Absent only when the check-in says so. No record = not absent: check-in is optional now.
+  function isAbsent(team, m) {
+    const a = Store.attend(team.code);
+    return a.state === 'absent' || (a.state === 'partial' && a.absent.includes(m.sid));
+  }
+
   function actor() { try { return localStorage.getItem(ACTOR_STORE) || 'admin'; } catch (e) { return 'admin'; } }
   function setActor(n) { try { localStorage.setItem(ACTOR_STORE, n.trim()); } catch (e) { /* ignore */ } }
 
-  window.App = { LEVEL_ORDER, LEVEL_SHORT, LEVEL_FULL, AWARD_LABEL, DEFAULT_HM, el, tag, timeOf, dateTimeOf, fold, sortTeams, Store, presentMembers, actor, setActor, confirmBox, promptBox };
+  window.App = { LEVEL_ORDER, LEVEL_SHORT, LEVEL_FULL, AWARD_LABEL, DEFAULT_HM, el, tag, timeOf, dateTimeOf, fold, sortTeams, Store, presentMembers, isAbsent, actor, setActor, confirmBox, promptBox };
 })();

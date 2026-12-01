@@ -185,7 +185,7 @@
       rows.forEach(r => {
         const t = Store.team(r.team);
         if (!t) return;
-        const present = new Set(App.presentMembers(t).map(m => m.sid));
+        const present = { has: sid => !App.isAbsent(t, { sid }) };   // "(ไม่ได้มา)" only when check-in says so
         block.appendChild(el('div', { cls: 'avoid' },
           el('div', { cls: 'mc-award', text: AWARD_LABEL[r.award] + (r.award === 4 ? '' : '') }),
           el('div', { cls: 'mc-entry' },
@@ -198,7 +198,21 @@
     return out;
   }
 
-  const SECTIONS = { slips, stickers, cards, judges, master, station, mc };
+  // A4 sign with the one QR everybody can scan for the participation certificate.
+  function certqr() {
+    const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'cert.html?openExternalBrowser=1';
+    const step = (n, t) => el('div', { cls: 'qr-step' }, el('b', { text: n }), el('span', { text: t }));
+    return [el('div', { cls: 'qr-sign' },
+      el('h1', { text: 'รับเกียรติบัตรออนไลน์' }),
+      el('div', { cls: 'qr-sub', text: 'นักเรียนและคุณครูผู้เข้าร่วมทุกคน · ' + (window.APP_CONFIG.TITLE || '') }),
+      el('div', { cls: 'qr-big' }, qrSvg(url)),
+      step('1', 'สแกน QR ด้วยกล้องมือถือ (ถ้าเปิดใน LINE ให้เลือก "เปิดในเบราว์เซอร์")'),
+      step('2', 'กรอกรหัสทีม 3 ตัว (บนใบทีม/สติกเกอร์) และเลข 4 ตัวท้ายเบอร์โทรคุณครูผู้ประสานงาน'),
+      step('3', 'กด "บันทึกรูป" ใต้เกียรติบัตรของตัวเอง'),
+      el('div', { cls: 'qr-note', text: 'คุณครู: สแกน QR บนหางบัตรใบทีมได้เลย ไม่ต้องกรอกอะไร' }))];
+  }
+
+  const SECTIONS = { slips, stickers, cards, judges, master, station, mc, certqr };
 
   function render() {
     const name = (location.hash || '#slips').slice(1);
@@ -234,7 +248,7 @@
       const names = name === 'slips' ? out.querySelectorAll('.slip tbody tr').length : name === 'master' ? out.querySelectorAll('table.master td:nth-child(3) div').length : null;
       const ok = made[1] === n && (names === null || names === students);
       banner(ok ? 'ok' : 'bad', `${ok ? '✓ ครบ' : '✗ ไม่ครบ'}: ${made[0]} ${made[1]} จาก ${n} ทีมในตารางรับสมัคร${names !== null ? ` · รายชื่อนักเรียน ${names} จาก ${students} คน` : ''} (${per})`);
-    } else if (name !== 'station') {
+    } else if (name !== 'station' && name !== 'certqr') {
       parts.push(el('div', { attrs: { style: 'margin-top:6px' }, text: `ตารางรับสมัคร: ${n} ทีม · ${students} คน (${per})` }));
     }
     if (r.fromSnapshot) banner('bad', 'อ่านตารางรับสมัครสดไม่สำเร็จ — กำลังใช้ข้อมูลสำรองครั้งก่อน อาจไม่ใช่ข้อมูลล่าสุด กดโหลดหน้านี้ใหม่ก่อนพิมพ์');
