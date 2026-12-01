@@ -13,20 +13,16 @@
     return h.toString(16);
   }
 
-  /** Who gets what, from attendance + awards. status: cert | award | absent */
+  /** Everyone gets the online participation certificate: every student and every coordinating teacher of every
+   *  team, with or without a check-in record, winners included (they also get the printed award certificate). */
   function plan() {
-    return Store.activeTeams().map(t => {
-      const award = Store.awardOf(t.code);
-      const present = new Set(App.presentMembers(t).map(m => m.sid));
-      return {
-        team: t, award,
-        members: t.members.map(m => ({
-          sid: m.sid, name: m.printName,
-          status: award ? 'award' : present.has(m.sid) ? 'cert' : 'absent',
-          award: award ? AWARD_LABEL[award.award] : ''
-        }))
-      };
-    });
+    return Store.activeTeams().map(t => ({
+      team: t,
+      members: [
+        ...t.members.map(m => ({ sid: m.sid, name: m.printName, status: 'cert', award: '', role: 'student' })),
+        ...(t.teachers || []).map(m => { const o = Store.val('name:' + m.sid); return { sid: m.sid, name: o ? o.printName : m.name, status: 'cert', award: '', role: 'teacher' }; })
+      ]
+    }));
   }
 
   // Two centred lines in the name area: the student's name, and under it the school (smaller).
@@ -64,19 +60,21 @@
     const box = $('certSummary');
     if (!Store.roster) return;
     const p = plan();
-    const count = s => p.reduce((a, x) => a + x.members.filter(m => m.status === s).length, 0);
+    const all = p.flatMap(x => x.members);
+    const count = role => all.filter(m => m.role === role).length;
     const open = Store.val('setting:certOpen') === true;
-    const published = Object.keys(Store.state).filter(k => k.startsWith('cert:') && Store.state[k].value).length;
-    const unknown = p.filter(x => Store.attend(x.team.code).state === 'unknown').length;
+    const done = all.filter(m => Store.val('cert:' + m.sid)).length;
+    const noTeacher = p.filter(x => !x.members.some(m => m.role === 'teacher')).length;
     box.replaceChildren(...[
       el('div', { cls: 'stats' },
-        ...[['เกียรติบัตรผู้เข้าร่วม', count('cert')], ['ได้รางวัล (ฉบับพิมพ์)', count('award')], ['ไม่ได้มา', count('absent')],
-          ['อัปโหลดแล้ว', published]].map(([l, v]) => el('div', { cls: 'stat' }, el('b', { text: String(v) }), l))),
-      !Store.locked() ? el('div', { cls: 'banner warn', text: 'ยังไม่ล็อกผล: สร้างตัวอย่างได้ แต่เผยแพร่ได้หลังล็อกผลเท่านั้น' }) : null,
-      unknown ? el('div', { cls: 'banner warn', text: `ยังไม่ได้บันทึกการมาแข่ง ${unknown} ทีม (ทีมเหล่านี้จะไม่ได้เกียรติบัตร)` }) : null,
-      el('div', { cls: 'banner ' + (open ? 'ok' : 'warn'), text: open ? 'เปิดให้ดาวน์โหลดอยู่' : 'ยังไม่เปิดให้ดาวน์โหลด' })].filter(Boolean));
+        ...[['นักเรียน', count('student') + ' ใบ'], ['คุณครู', count('teacher') + ' ใบ'], ['รวมทั้งหมด', all.length + ' ใบ'],
+          ['อัปโหลดแล้ว', `${done} / ${all.length}`]].map(([l, v]) => el('div', { cls: 'stat' }, el('b', { text: String(v) }), l))),
+      done < all.length ? el('div', { cls: 'banner warn', text: `ยังไม่ได้อัปโหลด ${all.length - done} ใบ — กด "อัปโหลดและเผยแพร่" (ทำล่วงหน้าก่อนวันงานได้ ไม่ต้องรอล็อกผล)` })
+        : el('div', { cls: 'banner ok', text: 'อัปโหลดครบทุกคนแล้ว (ถ้าแก้ชื่อหรือเปลี่ยนตัวภายหลัง ให้กดอัปโหลดอีกครั้ง ระบบส่งเฉพาะใบที่เปลี่ยน)' }),
+      noTeacher ? el('div', { cls: 'banner warn', text: `${noTeacher} ทีมไม่มีชื่อครูในตารางรับสมัคร (ทีมเหล่านี้มีเฉพาะเกียรติบัตรนักเรียน)` }) : null,
+      el('div', { cls: 'banner ' + (open ? 'ok' : 'warn'), text: open ? 'เปิดให้ดาวน์โหลดอยู่' : 'ยังไม่เปิดให้ดาวน์โหลด — ผู้เข้าร่วมสแกน QR แล้วจะยังไม่เห็นเกียรติบัตร' })].filter(Boolean));
     $('certOpen').textContent = open ? 'ปิดการดาวน์โหลด' : 'เปิดให้ดาวน์โหลด';
-    $('certPublish').disabled = !Store.locked() || !template;
+    $('certPublish').disabled = !template;
   }
 
   function showTemplate(img, label) {
@@ -225,9 +223,7 @@
     App.LEVEL_ORDER.forEach((level, li) => Store.awardRows(level).filter(r => r.team).forEach(r => {
       const t = Store.team(r.team);
       if (!t) return;
-      const a = Store.attend(t.code);
-      const isAbsent = m => a.state === 'absent' || (a.state === 'partial' && a.absent.includes(m.sid));
-      t.members.forEach(m => out.push({ level, li, award: r.award, order: r.order, team: t, name: m.printName, absent: isAbsent(m) }));
+      t.members.forEach(m => out.push({ level, li, award: r.award, order: r.order, team: t, name: m.printName, absent: App.isAbsent(t, m) }));
     }));
     return out.sort((a, b) => a.li - b.li || a.award - b.award || a.order - b.order);
   }
@@ -376,7 +372,7 @@
       img.src = URL.createObjectURL(await Photo.toBlob(r.canvas, 0.8));
       r.canvas.width = r.canvas.height = 0;
       grid.appendChild(el('div', { cls: 'cert-cell' }, img,
-        el('div', { cls: 'muted', text: `${it.team.short} · ${it.team.school}` }), r.small ? tag('ชื่อหรือโรงเรียนยาว ตัวอักษรถูกย่อ', 'warn') : null));
+        el('div', { cls: 'muted', text: `${it.role === 'teacher' ? 'ครู · ' : ''}${it.team.short} · ${it.team.school}` }), r.small ? tag('ชื่อหรือโรงเรียนยาว ตัวอักษรถูกย่อ', 'warn') : null));
       if (++done % 20 === 0) $('certPreviewMsg').textContent = `กำลังสร้าง ${done}/${items.length} ใบ…`;
     }
     $('certPreviewMsg').textContent = `${items.length} ใบ · ตรวจชื่อทุกใบก่อนเผยแพร่`;
@@ -442,7 +438,7 @@
       }
       await finishPublish(p, sent, same);
     } finally {
-      btn.disabled = !Store.locked() || !template;
+      btn.disabled = !template;
     }
   }
 
@@ -483,6 +479,15 @@
   }
 
   $('certTemplate').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; if (f) guarded(() => loadTemplate(f), 'certTemplateStatus'); });
+  // One QR for everybody at the event: opens the certificate page, where they type team code + the teacher's last 4 phone digits.
+  $('certQrBtn').addEventListener('click', () => {
+    const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'cert.html?openExternalBrowser=1';
+    const qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    const holder = el('div', { cls: 'qrbox' });
+    holder.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 4 });   // SVG from the QR library, no sheet data
+    $('certQr').replaceChildren(holder, el('div', { cls: 'muted', text: url }),
+      el('button', { cls: 'link', text: 'ซ่อน QR', on: { click: () => $('certQr').replaceChildren() } }));
+  });
   $('certPreview').addEventListener('click', () => guarded(preview, 'certPreviewMsg'));
   $('awardPreview').addEventListener('click', () => guarded(awardPreview, 'awardMsg'));
   $('awardExport').addEventListener('click', () => guarded(awardExport, 'awardMsg'));

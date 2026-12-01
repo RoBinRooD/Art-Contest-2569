@@ -33,10 +33,11 @@
       box.appendChild(posterBlock({ token: t }, r.short));
     }
     if (!r.open && r.poster) { $('status').replaceChildren(el('div', { cls: 'banner ok', text: `ทีมนี้ได้รับรางวัล${r.award || ''} เกียรติบัตรรางวัลฉบับพิมพ์จะมอบให้ตามช่องทางที่ผู้จัดแจ้ง` })); return; }
-    if (!r.open) { $('status').replaceChildren(el('div', { cls: 'banner warn', text: 'ยังไม่เปิดให้รับเกียรติบัตร ระบบจะเปิดหลังประกาศผล โปรดเก็บหางบัตรนี้ไว้แล้วสแกนอีกครั้งภายหลัง' })); return; }
+    if (!r.open) { $('status').replaceChildren(el('div', { cls: 'banner warn', text: 'ยังไม่เปิดให้รับเกียรติบัตร ผู้จัดจะเปิดให้รับในวันงาน โปรดสแกนอีกครั้งภายหลัง' })); return; }
     if (!r.ready) { $('status').replaceChildren(el('div', { cls: 'banner warn', text: 'กำลังจัดทำเกียรติบัตรของทีมนี้ โปรดลองใหม่ภายหลัง' })); return; }
     $('status').replaceChildren();
     $('team').replaceChildren(el('h2', { text: `${r.school}` }), el('div', { cls: 'muted', text: `${r.level} · ทีม ${r.short}` }));
+    if (r.award) box.appendChild(el('div', { cls: 'banner ok', text: `ทีมนี้ได้รับรางวัล${r.award} 🎉 เกียรติบัตรรางวัลฉบับพิมพ์จะมอบให้ตามช่องทางที่ผู้จัดแจ้ง ด้านล่างคือเกียรติบัตรเข้าร่วม` }));
     const hasCert = r.members.some(m => m.status === 'cert');
     if (hasCert) box.appendChild(el('p', { cls: 'muted', text: 'บันทึกรูป: กดปุ่มใต้รูป หรือกดค้างที่รูปแล้วเลือก "บันทึกรูปภาพ"' }));
     r.members.forEach(m => box.appendChild(memberBlock(t, m)));
@@ -74,7 +75,7 @@
   }
 
   function memberBlock(t, m) {
-    const block = el('div', { cls: 'cert' }, el('h3', { text: m.name }));
+    const block = el('div', { cls: 'cert' }, el('h3', { text: m.name + (m.role === 'teacher' ? ' (คุณครู)' : '') }));
     if (m.status === 'award') {
       block.appendChild(el('div', { cls: 'banner ok', text: `ทีมนี้ได้รับ${m.award ? 'รางวัล' + m.award : 'รางวัล'} เกียรติบัตรรางวัลฉบับพิมพ์จะมอบให้ตามช่องทางที่ผู้จัดแจ้ง` }));
       return block;
@@ -125,7 +126,7 @@
     } catch (err) {
       if (err.code === 'not_open') {
         // certificates are not open yet, but a winning team's poster may already be there
-        $('lkMsg').textContent = 'ยังไม่เปิดให้รับเกียรติบัตร ระบบจะเปิดหลังประกาศผล';
+        $('lkMsg').textContent = 'ยังไม่เปิดให้รับเกียรติบัตร ผู้จัดจะเปิดให้รับในวันงาน';
         $('team').replaceChildren(); $('certs').replaceChildren(posterBlock({ code }, '', true));
         $('status').textContent = '';
         return;

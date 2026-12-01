@@ -404,7 +404,7 @@
     }
     card.replaceChildren(
       el('h2', { text: 'ล็อกผล' }),
-      el('p', { cls: 'muted', text: 'ก่อนล็อก ให้อีกคนอ่านทวนกับแบบฟอร์มที่ประธานกรรมการเซ็นทีละระดับ ระบบจะไม่ยอมล็อกถ้ายังมีช่องรางวัลว่าง หรือมีทีมที่ยังไม่ได้บันทึกการมาแข่ง' }),
+      el('p', { cls: 'muted', text: 'ก่อนล็อก ให้อีกคนอ่านทวนกับแบบฟอร์มที่ประธานกรรมการเซ็นทีละระดับ ระบบจะไม่ยอมล็อกถ้ายังมีช่องรางวัลว่าง (การเช็กชื่อไม่บังคับแล้ว)' }),
       el('button', { text: 'ล็อกผลรางวัล', on: { click: () => guarded(async () => {
         if (!(await App.confirmBox('ยืนยันล็อกผลรางวัลทุกระดับ?', 'ล็อกผล'))) return;
         await Store.set('lock', { locked: true }, lock ? lock.v : 0);
@@ -421,7 +421,7 @@
     LEVEL_ORDER.forEach(level => Store.awardRows(level).filter(r => r.team).forEach(r => {
       const t = Store.team(r.team);
       if (!t) return;
-      const present = new Set(App.presentMembers(t).map(m => m.sid));
+      const present = { has: sid => !App.isAbsent(t, { sid }) };   // absent only when check-in says so
       awards.push({
         level, award: r.award, order: r.order, awardLabel: AWARD_LABEL[r.award], team: t.code, short: t.short, school: t.school,
         members: t.members.map(m => ({ sid: m.sid, printName: m.printName, present: present.has(m.sid), script: m.script || 'thai' }))

@@ -83,3 +83,12 @@ table.form th { background: #eee; font-size: 10.5pt; }
 .mc-entry .school { font-weight: 700; }
 .mc-entry .absent { color: #666; }
 .station ol, .station ul { font-size: 13pt; line-height: 1.6; }
+
+/* central certificate QR sign */
+.qr-sign { text-align: center; padding-top: 8mm; }
+.qr-sign h1 { font-size: 40pt; margin: 0 0 3mm; }
+.qr-sub { font-size: 15pt; margin-bottom: 8mm; }
+.qr-big svg { width: 120mm; height: 120mm; }
+.qr-step { display: flex; gap: 5mm; align-items: baseline; text-align: left; font-size: 17pt; margin: 5mm 12mm 0; }
+.qr-step b { flex: none; width: 11mm; height: 11mm; line-height: 11mm; border-radius: 50%; border: 0.6mm solid #000; color: #000; text-align: center; font-size: 15pt; }
+.qr-note { margin-top: 9mm; font-size: 14pt; font-weight: 600; }
