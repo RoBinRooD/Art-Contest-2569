@@ -223,8 +223,17 @@
     const tags = schools.map(([school, teams], i) => el('div', { cls: 'bundle' },
       el('div', { cls: 'b-top' }, el('span', { cls: 'b-no', text: `${i + 1}/${schools.length}` }), el('span', { cls: 'b-count', text: `${teams.length} ทีม · สติกเกอร์ ${teams.length} · ป้ายรหัส ${teams.length}` })),
       el('div', { cls: 'b-school' + (school.length > 34 ? ' long' : ''), text: school }),
-      el('div', { cls: 'b-teams' + (teams.length > 6 ? ' many' : '') }, teams.map(t => el('div', { cls: 'b-team' },
-        el('span', { cls: 'code', text: t.short }), el('span', { cls: 'b-lv', text: LEVEL_SHORT[t.levelKey] || t.levelKey })))),
+      // up to 4 teams: each team's own certificate QR (opens that team directly, nothing to type);
+      // more than that: the team codes, plus the one common QR (team code + last 4 digits of the teacher's phone)
+      teams.length <= 4 && teams.every(t => tokens[t.code])
+        ? el('div', { cls: 'b-qrs' + (teams.length === 4 ? ' q4' : '') }, teams.map(t => el('div', { cls: 'b-qr' }, qrSvg(certUrl(tokens[t.code])),
+            el('div', {}, el('span', { cls: 'code', text: t.short }), ' ', el('span', { cls: 'b-lv', text: LEVEL_SHORT[t.levelKey] || t.levelKey })))))
+        : el('div', { cls: 'b-mix' },
+            el('div', { cls: 'b-teams' + (teams.length > 6 ? ' many' : '') }, teams.map(t => el('div', { cls: 'b-team' },
+              el('span', { cls: 'code', text: t.short }), el('span', { cls: 'b-lv', text: LEVEL_SHORT[t.levelKey] || t.levelKey })))),
+            el('div', { cls: 'b-qr common' }, qrSvg(location.origin + location.pathname.replace(/[^/]*$/, '') + 'cert.html?openExternalBrowser=1'),
+              el('div', { cls: 'b-how', text: 'รหัสทีม + เลข 4 ตัวท้ายเบอร์ครู' }))),
+      el('div', { cls: 'b-scan', text: 'สแกนรับเกียรติบัตรออนไลน์ นักเรียน + ครู (เปิดเมื่อผู้จัดประกาศ)' }),
       el('div', { cls: 'b-foot', text: [...new Set(teams.flatMap(t => t.teacherNames || []))].slice(0, 3).join(' · ') })));
     const pages = [];
     for (let i = 0; i < tags.length; i += 8) pages.push(el("div", { cls: "bundles" }, tags.slice(i, i + 8)));
@@ -241,7 +250,7 @@
     if (fn === slips) packSlips();
     // a school with very many teams: squeeze its tag in steps until everything shows
     if (fn === bundles) $('out').querySelectorAll('.bundle').forEach(b => {
-      for (const c of ['tight', 'tighter']) { if (b.scrollHeight <= b.clientHeight + 1) break; b.classList.add(c); }
+      for (const c of ['tight', 'tighter', 'noqr']) { if (b.scrollHeight <= b.clientHeight + 1 && b.scrollWidth <= b.clientWidth + 1) break; b.classList.add(c); }
     });
     const r = Store.roster;
     const foot = `${DEMO ? 'ข้อมูลตัวอย่าง (ไม่ใช่ข้อมูลจริง) · ' : ''}ข้อมูลตาราง ณ ${App.dateTimeOf(r.readAt)} · ${r.counts.teams} ทีม · ${r.counts.students} คน · ระบบเกียรติบัตร 2569`;

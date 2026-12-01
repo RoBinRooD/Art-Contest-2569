@@ -98,7 +98,7 @@ table.form th { background: #eee; font-size: 10.5pt; }
 .bundle { border: 0.2mm dashed #999; padding: 4mm 5mm; display: flex; flex-direction: column; overflow: hidden; }
 .b-top { display: flex; justify-content: space-between; font-size: 9.5pt; color: #333; }
 .b-no { font-weight: 700; font-size: 12pt; color: #000; }
-.b-school { font-size: 20pt; font-weight: 700; line-height: 1.15; margin: 2mm 0 3mm; }
+.b-school { font-size: 18pt; font-weight: 700; line-height: 1.15; margin: 1.5mm 0 2mm; }
 .b-school.long { font-size: 15pt; }
 .b-teams { display: flex; flex-wrap: wrap; gap: 1.5mm 3mm; align-content: flex-start; flex: 1; }
 .b-team { border: 0.3mm solid #000; border-radius: 1.5mm; padding: 0.8mm 2mm; display: flex; align-items: baseline; gap: 2mm; }
@@ -114,3 +114,24 @@ table.form th { background: #eee; font-size: 10.5pt; }
 .bundle.tighter .b-lv { display: none; }
 .bundle.tighter .b-team .code { font-size: 11pt; }
 .bundle.tighter .b-school { font-size: 11pt; }
+/* certificate QR on the school tags */
+.b-qrs { display: flex; gap: 4mm; flex: 1; align-items: flex-start; }
+.b-qr { text-align: center; font-size: 9pt; }
+.b-qr svg { width: 22mm; height: 22mm; display: block; margin: 0 auto 0.5mm; }
+.b-qr .code { font-size: 13pt; }
+.b-mix { display: flex; gap: 3mm; flex: 1; align-items: flex-start; }
+.b-mix .b-teams { flex: 1; }
+.b-qr.common { flex: none; width: 26mm; }
+.b-qr.common svg { width: 22mm; height: 22mm; }
+.b-how { font-size: 7pt; line-height: 1.2; }
+.b-scan { font-size: 7.5pt; color: #333; margin-top: 0.5mm; white-space: nowrap; overflow: hidden; }
+.bundle.tight .b-qr svg { width: 20mm; height: 20mm; }
+.bundle.tight .b-qrs { gap: 2.5mm; }
+.bundle.noqr .b-qr.common, .bundle.noqr .b-scan { display: none; }
+.b-top, .b-school, .b-scan, .b-foot { flex: none; }   /* never squashed: an overfull tag is squeezed in steps instead */
+.b-qrs.q4 { gap: 2.5mm; }
+.b-qrs.q4 .b-qr svg { width: 18mm; height: 18mm; }
+.b-qrs.q4 .b-qr .code { font-size: 11pt; }
+.b-qrs.q4 .b-lv { font-size: 7.5pt; }
+.bundle.tight .b-qr.common svg { width: 18mm; height: 18mm; }
+.bundle.tight .b-qr.common { width: 22mm; }
