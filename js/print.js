@@ -242,7 +242,7 @@
       el('div', { cls: 'qr-sub', text: 'นักเรียนและคุณครูผู้เข้าร่วมทุกคน · ' + (window.APP_CONFIG.TITLE || '') }),
       el('div', { cls: 'qr-big' }, qrSvg(url)),
       step('1', 'สแกน QR ด้วยกล้องมือถือ (ถ้าเปิดใน LINE ให้เลือก "เปิดในเบราว์เซอร์")'),
-      step('2', 'กรอกรหัสทีม 3 ตัว (บนใบทีม/สติกเกอร์) และเลข 4 ตัวท้ายเบอร์โทรคุณครูผู้ประสานงาน'),
+      step('2', 'พิมพ์ชื่อ นามสกุล ชื่อโรงเรียน หรือรหัสทีม 3 ตัว แล้วกดค้นหา'),
       step('3', 'กด "บันทึกรูป" ใต้เกียรติบัตรของตัวเอง'),
       el('div', { cls: 'qr-note', text: 'คุณครู: สแกน QR บนหางบัตรใบทีมได้เลย ไม่ต้องกรอกอะไร' }))];
   }
@@ -267,7 +267,7 @@
             el('div', { cls: 'b-teams' + (teams.length > 6 ? ' many' : '') }, teams.map(t => el('div', { cls: 'b-team' },
               el('span', { cls: 'code', text: t.short }), el('span', { cls: 'b-lv', text: LEVEL_SHORT[t.levelKey] || t.levelKey })))),
             el('div', { cls: 'b-qr common' }, qrSvg(location.origin + location.pathname.replace(/[^/]*$/, '') + 'cert.html?openExternalBrowser=1'),
-              el('div', { cls: 'b-how', text: 'รหัสทีม + เลข 4 ตัวท้ายเบอร์ครู' }))),
+              el('div', { cls: 'b-how', text: 'ค้นด้วยชื่อ โรงเรียน หรือรหัสทีม' }))),
       el('div', { cls: 'b-scan', text: 'สแกนรับเกียรติบัตรออนไลน์ นักเรียน + ครู (เปิดเมื่อผู้จัดประกาศ)' }),
       el('div', { cls: 'b-foot', text: [...new Set(teams.flatMap(t => t.teacherNames || []))].slice(0, 3).join(' · ') })));
     const pages = [];

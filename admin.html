@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>แอดมิน — ระบบเกียรติบัตร 2569</title>
-  <link rel="stylesheet" href="css/app.css?v=20261202f">
+  <link rel="stylesheet" href="css/app.css?v=20261202g">
 </head>
 <body>
   <header class="top">
@@ -86,7 +86,7 @@
           <datalist id="wkSchools"></datalist>
           <label>นักเรียน (บรรทัดละ 1 คน พร้อมคำนำหน้า) <textarea id="wkStudents" rows="3" placeholder="เด็กชายวิษณุวรรธน์ สมเครื่อง"></textarea></label>
           <label>คุณครู (บรรทัดละ 1 คน · เว้นว่างได้) <textarea id="wkTeachers" rows="2" placeholder="นายเอกชัย เรือนคำ"></textarea></label>
-          <label>เบอร์โทรครู (ไม่บังคับ ใช้ค้นเกียรติบัตรที่ QR กลาง) <input type="tel" id="wkPhone" inputmode="numeric" placeholder="08xxxxxxxx" autocomplete="off"></label>
+          <label>เบอร์โทรครู (ไม่บังคับ) <input type="tel" id="wkPhone" inputmode="numeric" placeholder="08xxxxxxxx" autocomplete="off"></label>
         </div>
         <div class="row" style="margin-top:10px"><button id="wkAdd">เพิ่มทีมนี้</button></div>
         <div id="wkMsg" style="margin-top:8px"></div>
@@ -229,7 +229,7 @@
       <div class="card">
         <h2>เกียรติบัตรออนไลน์ผู้เข้าร่วมกิจกรรม</h2>
         <p class="muted">ได้รับทุกคน: นักเรียนและคุณครูผู้ประสานงานทุกทีม (ไม่ขึ้นกับการเช็กชื่อ ทีมที่ได้รางวัลก็ได้ด้วย) · ทำล่วงหน้าได้ ไม่ต้องรอล็อกผล
-          · รับได้ 2 ทาง: QR บนหางบัตรใบทีม (เข้าทีมตัวเองทันที) หรือ QR กลาง (กรอกรหัสทีม + เลข 4 ตัวท้ายเบอร์ครู)</p>
+          · รับได้ 2 ทาง: QR บนหางบัตรใบทีม (เข้าทีมตัวเองทันที) หรือ QR กลาง (ค้นด้วยชื่อ นามสกุล โรงเรียน หรือรหัสทีม)</p>
         <div class="row" style="margin-bottom:10px">
           <button class="secondary" id="certQrBtn">แสดง QR กลางรับเกียรติบัตร</button>
           <a class="btn secondary" href="print.html#certqr" target="_blank" rel="noopener">พิมพ์ป้าย QR กลาง (A4 ติดหน้างาน)</a>
@@ -296,7 +296,7 @@
       </div>
       <div class="card">
         <h2>ลิงก์ของแต่ละทีม (กรณีครูทำหางบัตรหาย)</h2>
-        <p class="muted">ครูกรอกรหัสทีม 3 ตัว คู่กับเลข 4 ตัวท้ายเบอร์โทรที่ลงทะเบียนไว้ ที่หน้ารับเกียรติบัตรได้เอง หรือคัดลอกลิงก์ส่งให้ครูโดยตรง</p>
+        <p class="muted">ครูและนักเรียนค้นด้วยชื่อ นามสกุล โรงเรียน หรือรหัสทีม ที่หน้ารับเกียรติบัตรได้เอง หรือคัดลอกลิงก์ส่งให้ครูโดยตรง</p>
         <button class="secondary" id="certLinks">แสดงลิงก์ทุกทีม</button>
         <div id="certLinkList"></div>
       </div>
@@ -319,15 +319,15 @@
       </div>
     </section>
   </main>
-  <script src="config.js?v=20261202f"></script>
-  <script src="js/api.js?v=20261202f"></script>
-  <script src="js/common.js?v=20261202f"></script>
-  <script src="js/admin.js?v=20261202f"></script>
-  <script src="js/vendor/qrcode.js?v=20261202f"></script>
-  <script src="js/vendor/jsQR.js?v=20261202f"></script>
-  <script src="js/photo.js?v=20261202f"></script>
-  <script src="js/poster.js?v=20261202f"></script>
-  <script src="js/posters.js?v=20261202f"></script>
-  <script src="js/certs.js?v=20261202f"></script>
+  <script src="config.js?v=20261202g"></script>
+  <script src="js/api.js?v=20261202g"></script>
+  <script src="js/common.js?v=20261202g"></script>
+  <script src="js/admin.js?v=20261202g"></script>
+  <script src="js/vendor/qrcode.js?v=20261202g"></script>
+  <script src="js/vendor/jsQR.js?v=20261202g"></script>
+  <script src="js/photo.js?v=20261202g"></script>
+  <script src="js/poster.js?v=20261202g"></script>
+  <script src="js/posters.js?v=20261202g"></script>
+  <script src="js/certs.js?v=20261202g"></script>
 </body>
 </html>

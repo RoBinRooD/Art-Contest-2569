@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>เกียรติบัตรและภาพประกาศรางวัล</title>
-  <link rel="stylesheet" href="css/app.css?v=20261202f">
+  <link rel="stylesheet" href="css/app.css?v=20261202g">
   <style>
     .cert img { width: 100%; height: auto; border: 1px solid var(--border); border-radius: 6px; display: block; }
     .cert { margin: 16px 0 24px; }
     .cert h3 { font-size: 17px; margin: 0 0 6px; }
     .cert .row { margin-top: 8px; }
-    .lookup input { flex: 1 1 140px; }
+    .lookup input { flex: 1 1 140px; font-size: 17px; }
+    button.result { display: block; width: 100%; text-align: left; margin: 8px 0; padding: 10px 12px; white-space: normal; }
+    button.result b, button.result span { display: block; }
+    button.result span { font-size: 14px; font-weight: 400; margin-top: 2px; }
   </style>
 </head>
 <body>
@@ -24,21 +27,21 @@
       <div id="team"></div>
       <div id="certs"></div>
     </section>
-    <section class="card hidden" id="lookup">
-      <h2>รับเกียรติบัตรด้วยรหัสทีม</h2>
-      <p class="muted">ภาพประกาศรางวัล: กรอกรหัสทีม 3 ตัว (บนใบทีม/สติกเกอร์) อย่างเดียว<br>เกียรติบัตร: กรอกรหัสทีม และเลข 4 ตัวท้ายของเบอร์โทรครูผู้ประสานงานที่ใช้ลงทะเบียน</p>
+    <section class="card" id="lookup">
+      <h2>ค้นหาเกียรติบัตร</h2>
+      <p class="muted">พิมพ์ชื่อ นามสกุล ชื่อโรงเรียน หรือรหัสทีม 3 ตัว อย่างใดอย่างหนึ่ง แล้วกดค้นหา</p>
       <div class="row lookup">
-        <input type="text" id="lkCode" placeholder="รหัสทีม เช่น WB3" autocomplete="off" maxlength="20">
-        <input type="tel" id="lkPhone" placeholder="เลข 4 ตัวท้ายเบอร์ครู (สำหรับเกียรติบัตร)" inputmode="numeric" maxlength="4" autocomplete="off">
+        <input type="search" id="lkQ" placeholder="เช่น สมชาย · ใจดี · โรงเรียนวัด… · WB3" autocomplete="off" maxlength="80" enterkeyhint="search">
         <button id="lkGo">ค้นหา</button>
       </div>
       <p class="muted" id="lkMsg"></p>
+      <div id="lkResults"></div>
     </section>
   </main>
-  <script src="config.js?v=20261202f"></script>
-  <script src="js/api.js?v=20261202f"></script>
-  <script src="js/common.js?v=20261202f"></script>
-  <script src="js/photo.js?v=20261202f"></script>
-  <script src="js/cert.js?v=20261202f"></script>
+  <script src="config.js?v=20261202g"></script>
+  <script src="js/api.js?v=20261202g"></script>
+  <script src="js/common.js?v=20261202g"></script>
+  <script src="js/photo.js?v=20261202g"></script>
+  <script src="js/cert.js?v=20261202g"></script>
 </body>
 </html>
