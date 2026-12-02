@@ -43,7 +43,7 @@
   }
 
   /** The team's award poster with save/share buttons. */
-  function posterBlock(by, short, quietIfNone) {
+  function posterBlock(by, short, quietIfNone, silent) {
     const block = el('div', { cls: 'cert' }, el('h3', { text: 'ภาพประกาศรางวัลของทีม' }));
     const slot = el('div', { cls: 'muted', text: 'กำลังโหลดภาพ…' });
     block.appendChild(slot);
@@ -53,6 +53,7 @@
     }).catch(err => {
       if (!short && err.code === 'not_found' && quietIfNone) {
         block.remove();
+        if (silent) return;
         $('lkMsg').textContent += ' · ไม่มีภาพประกาศของทีมนี้ (มีเฉพาะทีมที่ได้รางวัล และแอดมินเผยแพร่ภาพแล้ว)';
         return;
       }
@@ -117,7 +118,7 @@
       if (!r.teams.length) {
         $('lkMsg').textContent = 'ไม่พบชื่อ โรงเรียน หรือรหัสทีมที่ตรงกัน ลองพิมพ์เฉพาะชื่อ หรือเฉพาะบางส่วนของชื่อโรงเรียน';
         // a team code whose certificates are not published yet may still have an award poster
-        if (/^[A-Za-z0-9-]{2,30}$/.test(q)) { $('team').replaceChildren(); $('certs').replaceChildren(posterBlock({ code: q }, '', true)); $('status').textContent = ''; }
+        if (/^[A-Za-z0-9-]{2,30}$/.test(q)) { $('team').replaceChildren(); $('certs').replaceChildren(posterBlock({ code: q }, '', true, true)); $('status').textContent = ''; }
         return;
       }
       if (r.teams.length === 1) { $('lkMsg').textContent = ''; open(r.teams[0].token); return; }
