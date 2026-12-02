@@ -1,4 +1,4 @@
-// Public certificate page. Opened from the QR on the team slip (#t=<token>), or by team code + last 4 phone digits.
+// Public certificate page. Opened from the QR on the team slip (#t=<token>), or by searching a name, school or team code.
 // Shows each team member's certificate as a real image (press and hold to save), with save/share buttons.
 (function () {
   const { el, tag } = App;
@@ -13,18 +13,17 @@
   }
 
   function showLookup(msg) {
-    $('lookup').classList.remove('hidden');
     if (msg) $('status').textContent = msg;
   }
 
   async function load() {
     const t = token();
     $('team').replaceChildren(); $('certs').replaceChildren();
-    if (!t) { showLookup('สแกน QR บนหางบัตร หรือกรอกรหัสทีมด้านล่าง'); return; }
+    if (!t) { showLookup('พิมพ์ชื่อ นามสกุล โรงเรียน หรือรหัสทีม ในช่องค้นหาด้านล่าง'); return; }
     $('status').textContent = 'กำลังโหลด…';
     let r;
     try { r = await call('cert', { token: t }); } catch (err) {
-      showLookup(err.code === 'not_found' ? 'ลิงก์นี้ไม่ถูกต้อง ลองสแกน QR ใหม่ หรือกรอกรหัสทีมด้านล่าง' : Api.message(err));
+      showLookup(err.code === 'not_found' ? 'ลิงก์นี้ไม่ถูกต้อง ลองค้นด้วยชื่อ โรงเรียน หรือรหัสทีมด้านล่าง' : Api.message(err));
       return;
     }
     const box = $('certs');
@@ -57,7 +56,7 @@
         $('lkMsg').textContent += ' · ไม่มีภาพประกาศของทีมนี้ (มีเฉพาะทีมที่ได้รางวัล และแอดมินเผยแพร่ภาพแล้ว)';
         return;
       }
-      if (!short && err.code === 'not_found') { block.remove(); $('lkMsg').textContent = 'ไม่พบภาพประกาศของรหัสทีมนี้ (มีเฉพาะทีมที่ได้รางวัล และเผยแพร่แล้ว) ถ้าต้องการเกียรติบัตร ให้กรอกเลข 4 ตัวท้ายเบอร์ครูด้วย'; return; }
+      if (!short && err.code === 'not_found') { block.remove(); $('lkMsg').textContent = 'ไม่พบภาพประกาศของรหัสทีมนี้ (มีเฉพาะทีมที่ได้รางวัล และเผยแพร่แล้ว)'; return; }
       slot.replaceChildren(tag(Api.message(err), 'bad'));
     });
     return block;
@@ -105,35 +104,46 @@
     return block;
   }
 
-  $('lkGo').addEventListener('click', async () => {
-    const code = $('lkCode').value.trim(), phone4 = $('lkPhone').value.trim();
-    if (!code) { $('lkMsg').textContent = 'กรอกรหัสทีม'; return; }
-    if (!phone4) {
-      // team code alone: the award poster only (posters are public anyway)
-      $('lkMsg').textContent = '';
-      $('team').replaceChildren(); $('certs').replaceChildren(posterBlock({ code }, ''));
-      $('status').textContent = '';
-      return;
-    }
-    if (!/^\d{4}$/.test(phone4)) { $('lkMsg').textContent = 'เลขท้ายเบอร์โทรต้องมี 4 ตัว'; return; }
+  /** Search by name, surname, school or team code. One team found: open it. Several: list them to pick from. */
+  async function search() {
+    const q = $('lkQ').value.trim();
+    const results = $('lkResults');
+    results.replaceChildren();
+    if (q.replace(/\s+/g, '').length < 2) { $('lkMsg').textContent = 'พิมพ์อย่างน้อย 2 ตัวอักษร'; return; }
     $('lkMsg').textContent = 'กำลังค้นหา…';
+    $('lkGo').disabled = true;
     try {
-      const r = await call('certLookup', { code, phone4 });
-      if (!r.token) throw Object.assign(new Error(), { code: 'not_found' });
-      $('lkMsg').textContent = '';
-      $('lookup').classList.add('hidden');
-      location.hash = 't=' + r.token;
-    } catch (err) {
-      if (err.code === 'not_open') {
-        // certificates are not open yet, but a winning team's poster may already be there
-        $('lkMsg').textContent = 'ยังไม่เปิดให้รับเกียรติบัตร ผู้จัดจะเปิดให้รับในวันงาน';
-        $('team').replaceChildren(); $('certs').replaceChildren(posterBlock({ code }, '', true));
-        $('status').textContent = '';
+      const r = await call('certSearch', { q });
+      if (!r.teams.length) {
+        $('lkMsg').textContent = 'ไม่พบชื่อ โรงเรียน หรือรหัสทีมที่ตรงกัน ลองพิมพ์เฉพาะชื่อ หรือเฉพาะบางส่วนของชื่อโรงเรียน';
+        // a team code whose certificates are not published yet may still have an award poster
+        if (/^[A-Za-z0-9-]{2,30}$/.test(q)) { $('team').replaceChildren(); $('certs').replaceChildren(posterBlock({ code: q }, '', true)); $('status').textContent = ''; }
         return;
       }
-      $('lkMsg').textContent = err.code === 'not_found' ? 'ไม่พบข้อมูลที่ตรงกัน ตรวจรหัสทีมและเบอร์โทรอีกครั้ง' : Api.message(err);
-    }
-  });
+      if (r.teams.length === 1) { $('lkMsg').textContent = ''; open(r.teams[0].token); return; }
+      $('lkMsg').textContent = `พบ ${r.teams.length} ทีม${r.more ? ' (แสดงเฉพาะ ' + r.teams.length + ' ทีมแรก พิมพ์ให้เจาะจงขึ้น)' : ''} แตะทีมที่ต้องการ`;
+      r.teams.forEach(t => results.appendChild(el('button', { cls: 'secondary result', on: { click: () => open(t.token) } },
+        el('b', { text: t.names.join(' · ') }),
+        el('span', { cls: 'muted', text: `${t.school} · ${t.level} · ทีม ${t.short}` }))));
+    } catch (err) {
+      if (err.code === 'not_open') {
+        // certificates are not open yet, but a winning team's poster may already be there (by team code)
+        $('lkMsg').textContent = 'ยังไม่เปิดให้รับเกียรติบัตร ผู้จัดจะเปิดให้รับในวันงาน';
+        if (/^[A-Za-z0-9-]{2,30}$/.test(q)) { $('team').replaceChildren(); $('certs').replaceChildren(posterBlock({ code: q }, '', true)); $('status').textContent = ''; }
+        return;
+      }
+      $('lkMsg').textContent = Api.message(err);
+    } finally { $('lkGo').disabled = false; }
+  }
+
+  function open(token) {
+    if (token === tokenNow()) load(); else location.hash = 't=' + token;
+    $('status').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  const tokenNow = token;
+
+  $('lkGo').addEventListener('click', search);
+  $('lkQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); search(); } });
   window.addEventListener('hashchange', load);
   load();
 })();
