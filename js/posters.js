@@ -41,7 +41,8 @@
     const t = slot.teamObj, ph = chosen(slot.team) || {};
     return {
       level: slot.level, award: slot.award, photo: photoCanvas, corners: ph.corners, rot: ph.rot || 0, fit: ph.fit || 'auto', paper: ph.paper || 'auto',
-      school: t ? t.school : '', names: posterNamesOn() && t && !hideNames(t.code) ? t.members.map(m => m.printName) : null
+      school: t ? t.school : '', names: posterNamesOn() && t && !hideNames(t.code) ? t.members.map(m => m.printName) : null,
+      text: ph.text || null
     };
   }
 
@@ -227,7 +228,8 @@
     editor = {
       slot: sl, code: sl.team, v: Store.state['photo:' + sl.team] ? Store.state['photo:' + sl.team].v : 0,
       sha: ph ? ph.sha : (cands[0] && cands[0].sha) || '', corners: ph && ph.corners ? ph.corners : defaultCorners(),
-      rot: ph ? ph.rot : 0, fit: ph ? ph.fit : 'auto', paper: ph ? ph.paper : 'auto', src: null, drag: -1
+      rot: ph ? ph.rot : 0, fit: ph ? ph.fit : 'auto', paper: ph ? ph.paper : 'auto', src: null, drag: -1,
+      text: { school: '', names: '', size: 1, dx: 0, dy: 0, ...(ph && ph.text || {}) }
     };
     $('editorCard').classList.remove('hidden');
     renderEditorShell();
@@ -251,6 +253,61 @@
       })()].filter(Boolean));
     $('edPaper').value = editor.paper;
     $('edFit').value = editor.fit;
+    fillTextControls();
+  }
+
+  // ---------------------------------------------------------------- caption arranged by hand
+  /** The caption exactly as the system would write it: what the boxes show until someone types over it. */
+  function autoText() {
+    const j = jobFor(editor.slot, null);
+    return { school: j.school || '', names: j.names ? j.names.join('  ·  ') : null };
+  }
+
+  function fillTextControls() {
+    const a = autoText(), t = editor.text;
+    $('edTxtSchool').value = t.school || a.school;
+    $('edTxtNames').value = t.names || a.names || '';
+    $('edTxtNames').disabled = a.names === null;
+    $('edTxtNamesNote').textContent = a.names === null ? '(ภาพนี้ไม่แสดงรายชื่อ)' : '';
+    $('edTxtSize').value = Math.round(t.size * 100);
+    $('edTxtDy').value = Math.round(t.dy * 1000);
+    $('edTxtDx').value = Math.round(t.dx * 1000);
+    showTextValues();
+  }
+
+  function showTextValues() {
+    const t = editor.text;
+    $('edTxtSizeVal').textContent = Math.round(t.size * 100) + '%';
+    $('edTxtDyVal').textContent = t.dy === 0 ? 'กลาง' : (t.dy < 0 ? 'ขึ้น ' : 'ลง ') + Math.abs(Math.round(t.dy * 1000));
+    $('edTxtDxVal').textContent = t.dx === 0 ? 'กลาง' : (t.dx < 0 ? 'ซ้าย ' : 'ขวา ') + Math.abs(Math.round(t.dx * 1000));
+  }
+
+  /** Read the controls into editor.text. Text left the same as the automatic wording is stored as '' (stays automatic). */
+  function readTextControls() {
+    if (!editor) return;
+    const a = autoText(), clean = v => v.split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 3).join('\n');
+    const same = (x, y) => x.replace(/\s+/g, ' ') === String(y || '').replace(/\s+/g, ' ');
+    const school = clean($('edTxtSchool').value), names = a.names === null ? '' : clean($('edTxtNames').value);
+    editor.text = {
+      school: same(school, a.school) ? '' : school,
+      names: a.names === null ? editor.text.names : (same(names, a.names) ? '' : names),
+      size: Number($('edTxtSize').value) / 100, dy: Number($('edTxtDy').value) / 1000, dx: Number($('edTxtDx').value) / 1000
+    };
+    showTextValues();
+    schedulePreview();
+  }
+
+  function resetText() {
+    if (!editor) return;
+    editor.text = { school: '', names: '', size: 1, dx: 0, dy: 0 };
+    fillTextControls();
+    schedulePreview();
+  }
+
+  /** What is saved: nothing at all when every control is back at automatic. */
+  function textToSave() {
+    const t = editor.text;
+    return (t.school || t.names || t.size !== 1 || t.dx || t.dy) ? t : null;
   }
 
   async function loadEditorPhoto() {
@@ -303,7 +360,7 @@
     previewTimer = setTimeout(async () => {
       if (!editor || !editor.base) return;
       await guarded(async () => {
-        const job = { ...jobFor(editor.slot, editor.base), corners: editor.corners, rot: editor.rot, fit: editor.fit, paper: editor.paper };
+        const job = { ...jobFor(editor.slot, editor.base), corners: editor.corners, rot: editor.rot, fit: editor.fit, paper: editor.paper, text: editor.text };
         const r = await Poster.render(job, 0.2);
         r.canvas.className = 'poster-preview';
         $('edPreview').replaceChildren(r.canvas,
@@ -351,7 +408,10 @@
   async function saveEditor() {
     if (!editor || !editor.sha) return;
     await guarded(async () => {
-      await Store.set('photo:' + editor.code, { sha: editor.sha, corners: editor.corners, rot: editor.rot, fit: editor.fit, paper: editor.paper }, editor.v);
+      readTextControls();
+      const value = { sha: editor.sha, corners: editor.corners, rot: editor.rot, fit: editor.fit, paper: editor.paper };
+      if (textToSave()) value.text = textToSave();
+      await Store.set('photo:' + editor.code, value, editor.v);
       try { localStorage.setItem(CORNER_STORE, JSON.stringify(editor.corners)); } catch (e) { /* ignore */ }
       closeEditor();
     });
@@ -510,6 +570,8 @@
     $('edRotR').addEventListener('click', () => rotate(90));
     $('edReset').addEventListener('click', () => { if (editor) { editor.corners = [[0.06, 0.06], [0.94, 0.06], [0.94, 0.94], [0.06, 0.94]]; drawSource(); schedulePreview(); } });
     $('edSave').addEventListener('click', saveEditor);
+    ['edTxtSchool', 'edTxtNames', 'edTxtSize', 'edTxtDy', 'edTxtDx'].forEach(id => $(id).addEventListener('input', readTextControls));
+    $('edTxtReset').addEventListener('click', resetText);
     $('edClose').addEventListener('click', closeEditor);
     hookSourceCanvas();
     // Only while this tab is open; opening the tab renders it.

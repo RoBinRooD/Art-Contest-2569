@@ -142,32 +142,55 @@
     return best < 0 ? [text] : [text.slice(0, best), text.slice(best + 1)];
   }
 
-  function drawCaption(ctx, p, s, school, names) {
+  /** Lines typed by hand (one per row): all the same size, the largest at which the longest still fits the band. */
+  function ownLines(ctx, text, weight, maxPx, minPx, maxW, color) {
+    const rows = String(text || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 3);
+    if (!rows.length) return null;
+    const px = Math.min(...rows.map(t => fitFont(ctx, t, weight, maxPx, minPx, maxW).px));
+    return rows.map(t => ({ text: t, px, weight, color }));
+  }
+
+  /**
+   * text (optional, set by hand in the editor) = { school, names: own wording/line breaks ('' = automatic),
+   *   size: factor on every line, dx, dy: shift as a fraction of the poster width }.
+   */
+  function drawCaption(ctx, p, s, school, names, text) {
     const band = p.captionBand, W = p.width;
     const x0 = band.x0 * s, x1 = band.x1 * s, maxW = x1 - x0;
+    const tx = text || {};
     const lines = [];
     const warnings = [];
-    let f = fitFont(ctx, school, 600, 0.045 * W * s, 0.03 * W * s, maxW);
-    if (f.fits) lines.push({ text: school, px: f.px, weight: 600, color: SCHOOL_COLOR });
-    else twoLines(school).forEach(t => { const g = fitFont(ctx, t, 600, 0.035 * W * s, 0.026 * W * s, maxW); lines.push({ text: t, px: g.px, weight: 600, color: SCHOOL_COLOR }); });
+    const ownSchool = ownLines(ctx, tx.school, 600, 0.045 * W * s, 0.026 * W * s, maxW, SCHOOL_COLOR);
+    if (ownSchool) lines.push(...ownSchool);
+    else {
+      const f = fitFont(ctx, school, 600, 0.045 * W * s, 0.03 * W * s, maxW);
+      if (f.fits) lines.push({ text: school, px: f.px, weight: 600, color: SCHOOL_COLOR });
+      else twoLines(school).forEach(t => { const g = fitFont(ctx, t, 600, 0.035 * W * s, 0.026 * W * s, maxW); lines.push({ text: t, px: g.px, weight: 600, color: SCHOOL_COLOR }); });
+    }
     if (names && names.length) {
+      const ownNames = ownLines(ctx, tx.names, 500, 0.028 * W * s, 0.02 * W * s, maxW, NAMES_COLOR);
       const joined = names.join('  ·  ');
       const g = fitFont(ctx, joined, 500, 0.028 * W * s, 0.022 * W * s, maxW);
-      if (g.fits) lines.push({ text: joined, px: g.px, weight: 500, color: NAMES_COLOR });
+      if (ownNames) lines.push(...ownNames);
+      else if (g.fits) lines.push({ text: joined, px: g.px, weight: 500, color: NAMES_COLOR });
       else twoLines(joined).forEach(t => { const h = fitFont(ctx, t, 500, 0.024 * W * s, 0.02 * W * s, maxW); lines.push({ text: t, px: h.px, weight: 500, color: NAMES_COLOR }); });
     }
+    const size = Math.min(2, Math.max(0.5, Number(tx.size) || 1));
+    if (size !== 1) lines.forEach(l => { l.px = l.px * size; });
+    const dx = (Number(tx.dx) || 0) * W * s, dy = (Number(tx.dy) || 0) * W * s;
+    if (lines.some(l => { ctx.font = `${l.weight} ${l.px}px ${fontFamily}, sans-serif`; return ctx.measureText(l.text).width > maxW + 1; })) warnings.push('ข้อความกว้างเกินแถบ ลดขนาดหรือขึ้นบรรทัดใหม่');
     const gap = 0.25;
     const total = lines.reduce((a, l) => a + l.px * (1 + gap), 0) - lines[lines.length - 1].px * gap;
     const bandH = (band.y1 - band.y0) * s;
-    if (total > bandH) warnings.push('ข้อความยาวเกินแถบ');
+    if (total > bandH) warnings.push('ข้อความสูงเกินแถบ ลดขนาดหรือลดจำนวนบรรทัด');
     if (lines.some(l => l.px < 0.03 * W * s - 0.5)) warnings.push('ตัวอักษรเล็กกว่า 3% ของความกว้างภาพ อาจอ่านยากบนมือถือ');
-    let y = band.y0 * s + Math.max(0, (bandH - total) / 2);
+    let y = band.y0 * s + Math.max(0, (bandH - total) / 2) + dy;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
     lines.forEach(l => {
       ctx.font = `${l.weight} ${l.px}px ${fontFamily}, sans-serif`;
       ctx.fillStyle = l.color;
-      ctx.fillText(l.text, (x0 + x1) / 2, y);
+      ctx.fillText(l.text, (x0 + x1) / 2 + dx, y);
       y += l.px * (1 + gap);
     });
     return warnings;
@@ -176,7 +199,7 @@
   // ---------------------------------------------------------------- compose
   /**
    * job = { level, award, photo (canvas, already loaded), corners [[nx,ny]x4] on the rotated photo, rot, fit, paper,
-   *         school, names (array or null) }; scale 1 = full 3508 x 4961.
+   *         school, names (array or null), text (hand-arranged caption, see drawCaption) }; scale 1 = full 3508 x 4961.
    */
   async function render(job, scale = 1) {
     await loadMeta(); await loadFonts();
@@ -226,7 +249,7 @@
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       job.modeUsed = mode;
     }
-    warnings.push(...drawCaption(ctx, p, scale, job.school || '', job.names || null));
+    warnings.push(...drawCaption(ctx, p, scale, job.school || '', job.names || null, job.text || null));
     return { canvas: c, warnings, mode: job.modeUsed };
   }
 

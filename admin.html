@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>แอดมิน — ระบบเกียรติบัตร 2569</title>
-  <link rel="stylesheet" href="css/app.css?v=20261202h">
+  <link rel="stylesheet" href="css/app.css?v=20261202i">
 </head>
 <body>
   <header class="top">
@@ -214,6 +214,20 @@
           </div>
           <div class="ed-preview" id="edPreview"></div>
         </div>
+        <div class="ed-text">
+          <h3>จัดตัวหนังสือบนภาพ</h3>
+          <p class="muted">แก้ข้อความหรือกด Enter เพื่อขึ้นบรรทัดใหม่เองได้ (สูงสุด 3 บรรทัด) ดูผลที่ภาพตัวอย่างด้านบน · มีผลเฉพาะภาพประกาศของทีมนี้ ไม่เปลี่ยนชื่อในระบบหรือเกียรติบัตร</p>
+          <div class="ed-text-grid">
+            <label>ชื่อโรงเรียน <textarea id="edTxtSchool" rows="3" autocomplete="off"></textarea></label>
+            <label>รายชื่อนักเรียน <span class="muted" id="edTxtNamesNote"></span> <textarea id="edTxtNames" rows="3" autocomplete="off"></textarea></label>
+          </div>
+          <div class="ed-text-sliders">
+            <label>ขนาดตัวหนังสือ <b id="edTxtSizeVal"></b> <input type="range" id="edTxtSize" min="50" max="200" step="5" value="100"></label>
+            <label>เลื่อนขึ้น–ลง <b id="edTxtDyVal"></b> <input type="range" id="edTxtDy" min="-150" max="150" step="2" value="0"></label>
+            <label>เลื่อนซ้าย–ขวา <b id="edTxtDxVal"></b> <input type="range" id="edTxtDx" min="-150" max="150" step="2" value="0"></label>
+            <button class="secondary small" id="edTxtReset" type="button">คืนค่าอัตโนมัติ</button>
+          </div>
+        </div>
         <div class="row" style="margin-top:12px">
           <button id="edSave">บันทึกภาพนี้</button>
           <button class="secondary" id="edClose">ปิด</button>
@@ -319,15 +333,15 @@
       </div>
     </section>
   </main>
-  <script src="config.js?v=20261202h"></script>
-  <script src="js/api.js?v=20261202h"></script>
-  <script src="js/common.js?v=20261202h"></script>
-  <script src="js/admin.js?v=20261202h"></script>
-  <script src="js/vendor/qrcode.js?v=20261202h"></script>
-  <script src="js/vendor/jsQR.js?v=20261202h"></script>
-  <script src="js/photo.js?v=20261202h"></script>
-  <script src="js/poster.js?v=20261202h"></script>
-  <script src="js/posters.js?v=20261202h"></script>
-  <script src="js/certs.js?v=20261202h"></script>
+  <script src="config.js?v=20261202i"></script>
+  <script src="js/api.js?v=20261202i"></script>
+  <script src="js/common.js?v=20261202i"></script>
+  <script src="js/admin.js?v=20261202i"></script>
+  <script src="js/vendor/qrcode.js?v=20261202i"></script>
+  <script src="js/vendor/jsQR.js?v=20261202i"></script>
+  <script src="js/photo.js?v=20261202i"></script>
+  <script src="js/poster.js?v=20261202i"></script>
+  <script src="js/posters.js?v=20261202i"></script>
+  <script src="js/certs.js?v=20261202i"></script>
 </body>
 </html>
