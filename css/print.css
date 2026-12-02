@@ -135,3 +135,18 @@ table.form th { background: #eee; font-size: 10.5pt; }
 .b-qrs.q4 .b-lv { font-size: 7.5pt; }
 .bundle.tight .b-qr.common svg { width: 18mm; height: 18mm; }
 .bundle.tight .b-qr.common { width: 22mm; }
+
+/* MC list on one landscape sheet: three columns, type size set by fitMc1() */
+.mc1 { width: 277mm; height: 186mm; display: flex; flex-direction: column; font-size: 11pt; line-height: 1.25; overflow: hidden; }
+.mc1-head { flex: none; font-size: 12pt; padding-bottom: 1.5mm; border-bottom: 0.4mm solid #000; margin-bottom: 2mm; }
+.mc1-draft { color: #b00; font-weight: 700; }
+.mc1-cols { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 6mm; }
+.mc1-col { min-width: 0; }
+.mc1-col + .mc1-col { border-left: 0.2mm solid #999; padding-left: 5mm; margin-left: -1mm; }
+.mc1-level { font-weight: 700; font-size: 1.15em; margin-bottom: 0.5em; }
+.mc1-entry { margin-bottom: 0.55em; break-inside: avoid; }
+.mc1-award { font-weight: 700; font-size: 1.1em; }
+.mc1-code { font-weight: 400; font-size: 0.85em; }
+.mc1-school { font-weight: 700; }
+.mc1-entry > div:not(.mc1-award):not(.mc1-school) { padding-left: 1em; }
+.mc1-entry .absent { color: #666; }
