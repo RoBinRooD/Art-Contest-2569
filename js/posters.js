@@ -385,6 +385,7 @@
       const done = list.filter(sl => { const v = Store.val('poster:' + sl.team); return v && v.hash === posterHash(sl, hash); }).length;
       parts.push(el('div', { cls: 'row', attrs: { style: 'margin-top:12px' } },
         el('button', { cls: 'secondary', text: 'เผยแพร่ภาพให้ทีมดาวน์โหลด', on: { click: () => guarded(() => publishPosters(level)) } }),
+        el('button', { cls: 'link', text: 'เผยแพร่ใหม่ทั้งหมด (ไฟล์ใน Drive หาย)', on: { click: () => guarded(() => republishPosters(level)) } }),
         el('span', { cls: 'muted', text: Store.locked()
           ? `ทีมที่ได้รางวัลดาวน์โหลดภาพของทีมตัวเองได้ที่หน้าเกียรติบัตร (สแกน QR หางบัตร หรือกรอกรหัสทีม) · เผยแพร่แล้ว ${done}/${list.length} ภาพ`
           : 'ต้องล็อกผลรางวัลก่อนจึงเผยแพร่ได้' })));
@@ -398,7 +399,15 @@
   }
 
   // A poster is re-sent only when the approved level content, or this team's own slot, changed.
-  const posterHash = (sl, levelHash) => `${levelHash}|${sl.award}-${sl.order}|${sl.team}`;
+  // setting:posterGen is raised by "เผยแพร่ใหม่ทั้งหมด" (files deleted from Drive by hand): every poster is sent again.
+  const posterGen = () => Number(Store.val('setting:posterGen')) || 0;
+  const posterHash = (sl, levelHash) => `${levelHash}|${sl.award}-${sl.order}|${sl.team}${posterGen() ? '|g' + posterGen() : ''}`;
+  async function republishPosters(lv) {
+    if (!(await App.confirmBox('เผยแพร่ภาพประกาศของระดับนี้ใหม่ทั้งหมด?\nใช้เมื่อไฟล์ในโฟลเดอร์ Drive ถูกลบหรือหาย', 'เผยแพร่ใหม่ทั้งหมด'))) return;
+    const cur = Store.state['setting:posterGen'];
+    await Store.set('setting:posterGen', posterGen() + 1, cur ? cur.v : 0);
+    await publishPosters(lv);
+  }
 
   /** Uploads each winning team's poster (Facebook size, ~1 MB) so the team can download it on the certificate page. */
   async function publishPosters(lv) {
