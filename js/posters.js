@@ -260,7 +260,7 @@
   /** The caption exactly as the system would write it: what the boxes show until someone types over it. */
   function autoText() {
     const j = jobFor(editor.slot, null);
-    return { school: j.school || '', names: j.names ? j.names.join('  ·  ') : null };
+    return { school: j.school || '', names: j.names ? Poster.autoNames(j.names) : null };
   }
 
   function fillTextControls() {
@@ -286,7 +286,7 @@
   function readTextControls() {
     if (!editor) return;
     const a = autoText(), clean = v => v.split('\n').map(l => l.trim().replace(/\s+/g, ' ')).filter(Boolean).slice(0, 3).join('\n');
-    const same = (x, y) => x.replace(/\s+/g, ' ') === String(y || '').replace(/\s+/g, ' ');
+    const same = (x, y) => x.replace(/[ \t]+/g, ' ') === String(y || '').replace(/[ \t]+/g, ' ');   // line breaks count
     const school = clean($('edTxtSchool').value), names = a.names === null ? '' : clean($('edTxtNames').value);
     editor.text = {
       school: same(school, a.school) ? '' : school,

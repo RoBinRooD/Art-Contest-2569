@@ -154,6 +154,8 @@
    * text (optional, set by hand in the editor) = { school, names: own wording/line breaks ('' = automatic),
    *   size: factor on every line, dx, dy: shift as a fraction of the poster width }.
    */
+  const PER_LINE_FROM = 3;   // this many names or more: one name per line
+
   function drawCaption(ctx, p, s, school, names, text) {
     const band = p.captionBand, W = p.width;
     const x0 = band.x0 * s, x1 = band.x1 * s, maxW = x1 - x0;
@@ -172,15 +174,29 @@
       const joined = names.join('  ·  ');
       const g = fitFont(ctx, joined, 500, 0.028 * W * s, 0.022 * W * s, maxW);
       if (ownNames) lines.push(...ownNames);
+      else if (names.length >= PER_LINE_FROM) {
+        // three or more children (the primary level): one name per line, never a name cut in two
+        const px = Math.min(...names.map(t => fitFont(ctx, t, 500, 0.024 * W * s, 0.015 * W * s, maxW).px));
+        names.forEach(t => lines.push({ text: t, px, weight: 500, color: NAMES_COLOR, shrinkTo: 0.015 * W * s, gap: 0.1 }));   // tighter leading leaves more room for the letters
+        lines.filter(l => l.color === SCHOOL_COLOR).forEach(l => { l.shrinkTo = 0.032 * W * s; });
+      }
       else if (g.fits) lines.push({ text: joined, px: g.px, weight: 500, color: NAMES_COLOR });
       else twoLines(joined).forEach(t => { const h = fitFont(ctx, t, 500, 0.024 * W * s, 0.02 * W * s, maxW); lines.push({ text: t, px: h.px, weight: 500, color: NAMES_COLOR }); });
     }
-    const size = Math.min(2, Math.max(0.5, Number(tx.size) || 1));
-    if (size !== 1) lines.forEach(l => { l.px = l.px * size; });
     const dx = (Number(tx.dx) || 0) * W * s, dy = (Number(tx.dy) || 0) * W * s;
-    if (lines.some(l => { ctx.font = `${l.weight} ${l.px}px ${fontFamily}, sans-serif`; return ctx.measureText(l.text).width > maxW + 1; })) warnings.push('ข้อความกว้างเกินแถบ ลดขนาดหรือขึ้นบรรทัดใหม่');
     const gap = 0.25;
-    const total = lines.reduce((a, l) => a + l.px * (1 + gap), 0) - lines[lines.length - 1].px * gap;
+    const size = Math.min(2, Math.max(0.5, Number(tx.size) || 1));
+    const lead = l => l.gap === undefined ? gap : l.gap;
+    const height = () => lines.reduce((a, l) => a + l.px * (1 + lead(l)), 0) - lines[lines.length - 1].px * lead(lines[lines.length - 1]);
+    // one-per-line names need room: first a smaller school line, then smaller names, each down to its own floor
+    const room = (band.y1 - band.y0) * s;
+    [SCHOOL_COLOR, NAMES_COLOR].forEach(color => {
+      const group = lines.filter(l => l.color === color && l.shrinkTo);
+      while (group.length && height() > room && group[0].px > group[0].shrinkTo) group.forEach(l => { l.px = Math.max(l.shrinkTo, l.px - 1); });
+    });
+    if (size !== 1) lines.forEach(l => { l.px = l.px * size; });   // the hand-set size comes last, on top of the automatic fit
+    if (lines.some(l => { ctx.font = `${l.weight} ${l.px}px ${fontFamily}, sans-serif`; return ctx.measureText(l.text).width > maxW + 1; })) warnings.push('ข้อความกว้างเกินแถบ ลดขนาดหรือขึ้นบรรทัดใหม่');
+    const total = height();
     const bandH = (band.y1 - band.y0) * s;
     if (total > bandH) warnings.push('ข้อความสูงเกินแถบ ลดขนาดหรือลดจำนวนบรรทัด');
     if (lines.some(l => l.px < 0.03 * W * s - 0.5)) warnings.push('ตัวอักษรเล็กกว่า 3% ของความกว้างภาพ อาจอ่านยากบนมือถือ');
@@ -191,7 +207,7 @@
       ctx.font = `${l.weight} ${l.px}px ${fontFamily}, sans-serif`;
       ctx.fillStyle = l.color;
       ctx.fillText(l.text, (x0 + x1) / 2 + dx, y);
-      y += l.px * (1 + gap);
+      y += l.px * (1 + lead(l));
     });
     return warnings;
   }
@@ -264,5 +280,8 @@
     return fb;
   }
 
-  window.Poster = { loadMeta, loadFonts, useLocalFont, render, facebookCopy, rotated, homography, rectify, get font() { return fontFamily; } };
+  /** The names as the poster writes them when left automatic (one per line from three names up). */
+  const autoNames = names => names.length >= PER_LINE_FROM ? names.join('\n') : names.join('  ·  ');
+
+  window.Poster = { autoNames, loadMeta, loadFonts, useLocalFont, render, facebookCopy, rotated, homography, rectify, get font() { return fontFamily; } };
 })();
