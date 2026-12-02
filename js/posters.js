@@ -488,10 +488,16 @@
     if (!Store.locked()) throw new Error('ต้องล็อกผลรางวัลก่อนจึงเผยแพร่ภาพได้');
     const list = slots(lv), levelHash = proofHash(lv);
     const log = $('exportLog');
-    let sent = 0, same = 0;
+    let sent = 0, same = 0, renamed = 0;
     for (const sl of list) {
       const h = posterHash(sl, levelHash), cur = Store.val('poster:' + sl.team);
-      if (cur && cur.hash === h) { same++; continue; }
+      if (cur && cur.hash === h) {
+        // nothing to upload; the server only checks that the Drive file carries the level + award name
+        same++;
+        const chk = await Api.call('publishPoster', { code: sl.team, hash: h, actor: App.actor() }).catch(() => null);
+        if (chk && chk.renamed) renamed++;
+        continue;
+      }
       log.textContent = `กำลังเผยแพร่ภาพ ${sent + same + 1}/${list.length}…`;
       const c = await fullCanvas(chosen(sl.team).sha);
       const r = await Poster.render(jobFor(sl, c), 1);
@@ -499,9 +505,10 @@
       r.canvas.width = r.canvas.height = 0;
       const res = await Api.call('publishPoster', { code: sl.team, data: await Photo.blobToBase64(blob), hash: h, actor: App.actor() }, { timeoutMs: 120000 });
       if (res.unchanged) same++; else sent++;
+      if (res.renamed) renamed++;
     }
     await Store.loadState();
-    $('exportLog').textContent = `เผยแพร่ภาพแล้ว: ใหม่ ${sent} · ไม่เปลี่ยน ${same} — ทีมที่ได้รางวัลเปิดดูได้ทันที`;
+    $('exportLog').textContent = `เผยแพร่ภาพแล้ว: ใหม่ ${sent} · ไม่เปลี่ยน ${same}${renamed ? ` · เปลี่ยนชื่อไฟล์ใน Drive ${renamed}` : ''} — ทีมที่ได้รางวัลเปิดดูได้ทันที`;
   }
 
   function captionText(lv) {
