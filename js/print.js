@@ -4,6 +4,9 @@
   const { el, LEVEL_ORDER, LEVEL_SHORT, LEVEL_FULL, AWARD_LABEL, DEFAULT_HM, Store, sortTeams } = App;
   const $ = id => document.getElementById(id);
   const DEMO = new URLSearchParams(location.search).has('demo');
+  // ?new=1: only the teams added at the event (walk-ins), for a print run separate from the sheets printed before
+  const ONLY_NEW = new URLSearchParams(location.search).has('new');
+  const activeTeams = () => Store.activeTeams().filter(t => !ONLY_NEW || t.walkin);
   const SPARE_STICKERS_PER_LEVEL = 3;
   const SPARE_CARDS_PER_LEVEL = 2;
   let tokens = {};
@@ -33,11 +36,11 @@
     return `${base}cert.html?openExternalBrowser=1#t=${token}`;
   }
 
-  const teamsByLevel = level => Store.activeTeams().filter(t => t.levelKey === level);
+  const teamsByLevel = level => activeTeams().filter(t => t.levelKey === level);
 
   // ---------------------------------------------------------------- sections
   function slips() {
-    const teams = Store.activeTeams();
+    const teams = activeTeams();
     const sameSchoolLevel = {};
     teams.forEach(t => { const k = t.levelKey + '|' + t.school; sameSchoolLevel[k] = (sameSchoolLevel[k] || 0) + 1; });
     return teams.map(t => {
@@ -98,7 +101,7 @@
     LEVEL_ORDER.forEach(level => {
       teamsByLevel(level).forEach(t => labels.push(el('div', { cls: 'label' },
         el('div', { cls: 'lv', text: LEVEL_SHORT[level] }), el('div', { cls: 'code', text: t.short }), el('div', { cls: 'full', text: t.code }))));
-      for (let i = 0; i < SPARE_STICKERS_PER_LEVEL; i++) labels.push(el('div', { cls: 'label' },
+      for (let i = 0; i < (ONLY_NEW ? 0 : SPARE_STICKERS_PER_LEVEL); i++) labels.push(el('div', { cls: 'label' },
         el('div', { cls: 'lv', text: LEVEL_SHORT[level] + ' (สำรอง)' }), el('div', { cls: 'blank' }), el('div', { cls: 'full', text: 'เขียนรหัสด้วยปากกา' })));
     });
     const pages = [];
@@ -114,7 +117,7 @@
         el('div', { cls: 'code', text: t.short }),
         el('div', { cls: 'lv', text: LEVEL_SHORT[level] }),
         el('div', { cls: 'note', text: 'ป้ายรหัสทีม — วางใต้ผลงานในทุกภาพที่ถ่าย ห้ามบังผลงาน' }))));
-      for (let i = 0; i < SPARE_CARDS_PER_LEVEL; i++) list.push(el('div', { cls: 'card' },
+      for (let i = 0; i < (ONLY_NEW ? 0 : SPARE_CARDS_PER_LEVEL); i++) list.push(el('div', { cls: 'card' },
         el('div', { cls: 'blank', attrs: { style: 'width:70mm;height:30mm;border:0.5mm solid #000' } }),
         el('div', { cls: 'lv', text: LEVEL_SHORT[level] + ' (สำรอง — เขียนรหัสตัวใหญ่)' })));
     });
@@ -218,7 +221,7 @@
     const key = s => (s || '').replace(/\s+/g, ' ').trim();
     const sortKey = s => s.replace(/^โรงเรียน/, '').trim();
     const m = new Map();
-    Store.activeTeams().forEach(t => { const k = key(t.school) || '(ไม่ระบุโรงเรียน)'; if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
+    activeTeams().forEach(t => { const k = key(t.school) || '(ไม่ระบุโรงเรียน)'; if (!m.has(k)) m.set(k, []); m.get(k).push(t); });
     const schools = [...m.entries()].sort((a, b) => sortKey(a[0]).localeCompare(sortKey(b[0]), 'th'));
     const tags = schools.map(([school, teams], i) => el('div', { cls: 'bundle' },
       el('div', { cls: 'b-top' }, el('span', { cls: 'b-no', text: `${i + 1}/${schools.length}` }), el('span', { cls: 'b-count', text: `${teams.length} ทีม · สติกเกอร์ ${teams.length} · ป้ายรหัส ${teams.length}` })),
@@ -246,7 +249,7 @@
     const name = (location.hash || '#slips').slice(1);
     const fn = SECTIONS[name] || slips;
     $('section').value = SECTIONS[name] ? name : 'slips';
-    $('out').replaceChildren(...fn());
+    $('out').replaceChildren(...(ONLY_NEW && !activeTeams().length ? [el('p', { text: 'ยังไม่มีทีมหน้างาน (เพิ่มได้ที่หน้าแอดมิน แท็บรายชื่อ)' })] : fn()));
     if (fn === slips) packSlips();
     // a school with very many teams: squeeze its tag in steps until everything shows
     if (fn === bundles) $('out').querySelectorAll('.bundle').forEach(b => {
@@ -263,7 +266,7 @@
 
   // Counts what is actually on the sheets against the live registration, so a print run is known to be complete.
   function countCheck(name) {
-    const teams = Store.activeTeams(), n = teams.length, out = $('out');
+    const teams = activeTeams(), n = teams.length, out = $('out');
     const students = teams.reduce((a, t) => a + t.members.length, 0);
     const per = LEVEL_ORDER.map(k => `${LEVEL_SHORT[k]} ${teams.filter(t => t.levelKey === k).length}`).join(' · ');
     const uniq = sel => new Set([...out.querySelectorAll(sel)].map(e => e.textContent)).size;
@@ -280,7 +283,7 @@
     if (made) {
       const names = name === 'slips' ? out.querySelectorAll('.slip tbody tr').length : name === 'master' ? out.querySelectorAll('table.master td:nth-child(3) div').length : null;
       const ok = made[1] === n && (names === null || names === students);
-      banner(ok ? 'ok' : 'bad', `${ok ? '✓ ครบ' : '✗ ไม่ครบ'}: ${made[0]} ${made[1]} จาก ${n} ทีมในตารางรับสมัคร${names !== null ? ` · รายชื่อนักเรียน ${names} จาก ${students} คน` : ''} (${per})`);
+      banner(ok ? 'ok' : 'bad', `${ok ? '✓ ครบ' : '✗ ไม่ครบ'}: ${made[0]} ${made[1]} จาก ${n} ${ONLY_NEW ? 'ทีมหน้างาน (เฉพาะทีมที่เพิ่มในวันงาน)' : 'ทีมในตารางรับสมัคร'}${names !== null ? ` · รายชื่อนักเรียน ${names} จาก ${students} คน` : ''} (${per})`);
     } else if (name !== 'station' && name !== 'certqr') {
       parts.push(el('div', { attrs: { style: 'margin-top:6px' }, text: `ตารางรับสมัคร: ${n} ทีม · ${students} คน (${per})` }));
     }

@@ -450,11 +450,55 @@
     const list = Store.roster.teams.filter(t => t.walkin);
     $('wkList').replaceChildren(...(list.length ? [el('div', { cls: 'muted', text: `ทีมหน้างานที่เพิ่มแล้ว ${list.length} ทีม` })] : []), ...list.map(t => el('div', { cls: 'row', attrs: { style: 'margin:4px 0' } },
       el('b', { cls: 'code', text: t.short }), el('span', { text: `${LEVEL_SHORT[t.levelKey]} · ${t.school} · ${t.members.map(m => m.printName).join(', ')}${t.teacherNames.length ? ' · ครู ' + t.teacherNames.join(', ') : ''}` }),
+      el('button', { cls: 'link', text: 'ย้ายเข้าทีมที่มีอยู่…', on: { click: () => moveWalkin(t) } }),
       el('button', { cls: 'link', text: 'ลบทีมนี้', on: { click: () => guarded(async () => {
         if (!(await App.confirmBox(`ลบทีมหน้างาน ${t.short} (${t.school})? ใช้เมื่อเพิ่มผิดเท่านั้น`, 'ลบ'))) return;
         await Api.call('removeWalkin', { code: t.code, actor: App.actor() }, { retries: 0 });
         await Store.loadAll();
       }) } }))));
+  }
+  /** A walk-in team that turns out to belong to an existing team: join it, or stand in for one of its members. */
+  function moveWalkin(w) {
+    const one = w.members.length === 1;
+    const school = el('input', { attrs: { type: 'text', list: 'wkSchools', placeholder: 'พิมพ์ชื่อโรงเรียนของทีมปลายทาง', autocomplete: 'off' } }); school.value = w.school;
+    const team = el('select'), how = el('select'), msg = el('div', { cls: 'muted' });
+    const fill = () => {
+      const q = school.value.replace(/\s+/g, ' ').trim();
+      const list = Store.activeTeams().filter(t => t.code !== w.code && !t.walkin && q && t.school.includes(q)).slice(0, 40);
+      team.replaceChildren(...(list.length ? list.map(t => el('option', { attrs: { value: t.code }, text: `${t.short} · ${LEVEL_SHORT[t.levelKey]} · ${t.school} · ${t.members.map(m => m.printName).join(', ')}` }))
+        : [el('option', { text: q ? '— ไม่พบทีมของโรงเรียนนี้ —' : '— พิมพ์ชื่อโรงเรียนก่อน —', attrs: { value: '' } })]));
+      fillHow();
+    };
+    const fillHow = () => {
+      const t = Store.team(team.value);
+      how.replaceChildren(el('option', { text: `เพิ่มเป็นสมาชิกของทีม (${w.members.map(m => m.printName).join(', ')})`, attrs: { value: '' } }),
+        ...(one && t ? t.members.map(m => el('option', { text: `มาแทน ${m.printName}`, attrs: { value: m.sid } })) : []));
+    };
+    school.addEventListener('input', fill); team.addEventListener('change', fillHow);
+    const close = () => { dlg.close(); dlg.remove(); };
+    const go = () => guarded(async () => {
+      const t = Store.team(team.value);
+      if (!t) { msg.textContent = 'เลือกทีมปลายทางก่อน'; return; }
+      dlg.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      try {
+        if (how.value) {   // stands in for a registered member: same record as "เปลี่ยนตัว", then the walk-in team goes
+          const cur = Store.state['name:' + how.value];
+          await Store.set('name:' + how.value, { printName: w.members[0].printName, kind: 'substitute' }, cur ? cur.v : 0);
+          await Api.call('removeWalkin', { code: w.code, actor: App.actor() }, { retries: 0 });
+        } else {
+          await Api.call('mergeWalkin', { code: w.code, into: t.code, actor: App.actor() }, { retries: 0, timeoutMs: 60000 });
+        }
+        await Store.loadAll();
+        close();
+        $('wkMsg').replaceChildren(el('div', { cls: 'banner ok', text: `ย้ายทีมหน้างาน ${w.short} เข้าทีม ${t.short} (${t.school}) แล้ว — ใช้รหัส ${t.short} แทน และกด "อัปโหลดและเผยแพร่" ที่แท็บเกียรติบัตร` }));
+      } finally { dlg.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+    });
+    const dlg = el('dialog', { cls: 'ask move-walkin' },
+      el('p', { text: `ย้ายทีมหน้างาน ${w.short} (${w.members.map(m => m.printName).join(', ')}) เข้าทีมที่ลงทะเบียนไว้` }),
+      el('label', { text: 'โรงเรียนของทีมปลายทาง' }), school, el('label', { text: 'ทีมปลายทาง' }), team, el('label', { text: 'เข้าทีมแบบไหน' }), how, msg,
+      el('div', { cls: 'row' }, el('button', { text: 'ย้าย', on: { click: go } }), el('button', { cls: 'secondary', text: 'ยกเลิก', on: { click: close } })));
+    dlg.addEventListener('cancel', e => { e.preventDefault(); close(); });
+    document.body.appendChild(dlg); fill(); dlg.showModal();
   }
   Store.on(renderWalkins);
   $('wkAdd').addEventListener('click', () => guarded(async () => {
@@ -486,12 +530,14 @@
     if (!q) $('xtTeam').appendChild(el('option', { text: '— พิมพ์ชื่อโรงเรียนก่อน —', attrs: { value: '' } }));
     else if (!teams.length) $('xtTeam').appendChild(el('option', { text: '— ไม่พบทีมของโรงเรียนนี้ (ถ้าเป็นทีมใหม่ ให้เพิ่มทีมหน้างานก่อน) —', attrs: { value: '' } }));
     else if (teams.length > 40) $('xtTeam').appendChild(el('option', { text: '— พิมพ์ชื่อโรงเรียนให้เจาะจงขึ้น —', attrs: { value: '' } }));
-    const added = Store.activeTeams().flatMap(t => (t.teachers || []).filter(x => x.extra).map(x => ({ t, x })));
-    $('xtList').replaceChildren(...(added.length ? [el('div', { cls: 'muted', text: `ครูที่เพิ่มหน้างานแล้ว ${added.length} คน` })] : []), ...added.map(({ t, x }) => el('div', { cls: 'row', attrs: { style: 'margin:4px 0' } },
-      el('span', { text: `${x.name} — ${t.school} (ทีม ${t.short})` }),
+    const added = Store.activeTeams().flatMap(t => [
+      ...(t.teachers || []).filter(x => x.extra).map(x => ({ t, name: x.name, shown: x.name, role: 'ครู', action: 'removeTeacher' })),
+      ...t.members.filter(x => x.extra).map(x => ({ t, name: x.sourceName, shown: x.printName, role: 'นักเรียน', action: 'removeStudent' }))]);
+    $('xtList').replaceChildren(...(added.length ? [el('div', { cls: 'muted', text: `คนที่เพิ่มเข้าทีมหน้างานแล้ว ${added.length} คน` })] : []), ...added.map(x => el('div', { cls: 'row', attrs: { style: 'margin:4px 0' } },
+      el('span', { text: `${x.role}: ${x.shown} — ${x.t.school} (ทีม ${x.t.short})` }),
       el('button', { cls: 'link', text: 'ลบ', on: { click: () => guarded(async () => {
-        if (!(await App.confirmBox(`ลบครู ${x.name} ออกจากทีม ${t.short}?`, 'ลบ'))) return;
-        await Api.call('removeTeacher', { code: t.code, name: x.name, actor: App.actor() }, { retries: 0 });
+        if (!(await App.confirmBox(`ลบ${x.role} ${x.shown} ออกจากทีม ${x.t.short}?`, 'ลบ'))) return;
+        await Api.call(x.action, { code: x.t.code, name: x.name, actor: App.actor() }, { retries: 0 });
         await Store.loadAll();
       }) } }))));
   }
@@ -501,13 +547,14 @@
     const code = $('xtTeam').value, name = $('xtName').value.replace(/\s+/g, ' ').trim();
     const say = (text, kind) => $('xtMsg').replaceChildren(el('div', { cls: 'banner ' + kind, text }));
     if (!code) return say('เลือกทีมก่อน (พิมพ์ชื่อโรงเรียน แล้วเลือกทีม)', 'bad');
-    if (name.length < 2) return say('ใส่ชื่อคุณครู', 'bad');
+    if (name.length < 2) return say('ใส่ชื่อก่อน', 'bad');
+    const student = $('xtRole').value === 'student';
     $('xtAdd').disabled = true;
     try {
-      const r = await Api.call('addTeacher', { code, name, actor: App.actor() }, { retries: 1, timeoutMs: 60000 });
+      const r = await Api.call(student ? 'addStudent' : 'addTeacher', { code, name, actor: App.actor() }, { retries: 1, timeoutMs: 60000 });
       const t = Store.team(code);
       await Store.loadAll();
-      say(r.unchanged ? `ทีม ${t.short} มีครูชื่อนี้อยู่แล้ว` : `เพิ่มแล้ว: ${name} — ${t.school} (ทีม ${t.short}) · ไปที่แท็บเกียรติบัตร กด "อัปโหลดและเผยแพร่" เพื่อทำเกียรติบัตรของครู`, 'ok');
+      say(r.unchanged ? `ทีม ${t.short} มีชื่อนี้อยู่แล้ว` : `เพิ่มแล้ว: ${student ? 'นักเรียน' : 'ครู'} ${name} — ${t.school} (ทีม ${t.short}) · ไปที่แท็บเกียรติบัตร กด "อัปโหลดและเผยแพร่"`, 'ok');
       $('xtName').value = '';
     } finally { $('xtAdd').disabled = false; }
   }));
