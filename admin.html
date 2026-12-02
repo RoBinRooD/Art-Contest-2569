@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <title>แอดมิน — ระบบเกียรติบัตร 2569</title>
-  <link rel="stylesheet" href="css/app.css?v=20261201d">
+  <link rel="stylesheet" href="css/app.css?v=20261202a">
 </head>
 <body>
   <header class="top">
@@ -75,6 +75,22 @@
           <button class="link" id="resetCancel">ยกเลิก</button>
         </div>
         <div class="muted" id="resetMsg" style="margin-top:8px"></div>
+      </div>
+      <div class="card">
+        <h2>เพิ่มทีมหน้างาน (สมัครใหม่วันงาน)</h2>
+        <p class="muted">กรอกแล้วกดเพิ่ม ระบบออกรหัสทีม 3 ตัวให้เอง (เขียนลงสติกเกอร์และป้ายรหัสใบสำรอง) ทีมจะเข้าเช็กชื่อ ผลรางวัล และเกียรติบัตรเหมือนทีมอื่น
+          · ไม่ต้องแก้ตารางรับสมัคร · ชื่อสะกดผิดแก้ทีหลังได้ที่แท็บเช็กอินหรือมือถือนักศึกษา</p>
+        <div class="walkin-form">
+          <label>ระดับชั้น <select id="wkLevel"><option value="primary">ประถม 4-6</option><option value="m1">ม.1-3</option><option value="m4">ม.4-6</option></select></label>
+          <label>โรงเรียน / สถาบัน <input type="text" id="wkSchool" list="wkSchools" placeholder="เช่น โรงเรียนบ้านสันกำแพง" autocomplete="off"></label>
+          <datalist id="wkSchools"></datalist>
+          <label>นักเรียน (บรรทัดละ 1 คน พร้อมคำนำหน้า) <textarea id="wkStudents" rows="3" placeholder="เด็กชายวิษณุวรรธน์ สมเครื่อง"></textarea></label>
+          <label>คุณครู (บรรทัดละ 1 คน · เว้นว่างได้) <textarea id="wkTeachers" rows="2" placeholder="นายเอกชัย เรือนคำ"></textarea></label>
+          <label>เบอร์โทรครู (ไม่บังคับ ใช้ค้นเกียรติบัตรที่ QR กลาง) <input type="tel" id="wkPhone" inputmode="numeric" placeholder="08xxxxxxxx" autocomplete="off"></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button id="wkAdd">เพิ่มทีมนี้</button></div>
+        <div id="wkMsg" style="margin-top:8px"></div>
+        <div id="wkList" style="margin-top:8px"></div>
       </div>
       <div class="card">
         <h2>รายชื่อจากตารางรับสมัคร (อ่านสด)</h2>
@@ -281,15 +297,15 @@
       </div>
     </section>
   </main>
-  <script src="config.js?v=20261201d"></script>
-  <script src="js/api.js?v=20261201d"></script>
-  <script src="js/common.js?v=20261201d"></script>
-  <script src="js/admin.js?v=20261201d"></script>
-  <script src="js/vendor/qrcode.js?v=20261201d"></script>
-  <script src="js/vendor/jsQR.js?v=20261201d"></script>
-  <script src="js/photo.js?v=20261201d"></script>
-  <script src="js/poster.js?v=20261201d"></script>
-  <script src="js/posters.js?v=20261201d"></script>
-  <script src="js/certs.js?v=20261201d"></script>
+  <script src="config.js?v=20261202a"></script>
+  <script src="js/api.js?v=20261202a"></script>
+  <script src="js/common.js?v=20261202a"></script>
+  <script src="js/admin.js?v=20261202a"></script>
+  <script src="js/vendor/qrcode.js?v=20261202a"></script>
+  <script src="js/vendor/jsQR.js?v=20261202a"></script>
+  <script src="js/photo.js?v=20261202a"></script>
+  <script src="js/poster.js?v=20261202a"></script>
+  <script src="js/posters.js?v=20261202a"></script>
+  <script src="js/certs.js?v=20261202a"></script>
 </body>
 </html>
