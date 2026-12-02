@@ -49,7 +49,7 @@
     block.appendChild(slot);
     call('certPoster', by).then(r => {
       if (!short) $('team').replaceChildren(el('h2', { text: r.school }), el('div', { cls: 'muted', text: `${r.level} · ทีม ${r.short} · ${r.award}` }));
-      slot.replaceWith(...imageWithSave(r.data, `ภาพประกาศรางวัล-ทีม-${r.short}.jpg`, 'ภาพประกาศรางวัล'));
+      slot.replaceWith(...imageWithSave(r.data, posterFileName(r), 'ภาพประกาศรางวัล'));
     }).catch(err => {
       if (!short && err.code === 'not_found' && quietIfNone) {
         block.remove();
@@ -61,6 +61,13 @@
       slot.replaceChildren(tag(Api.message(err), 'bad'));
     });
     return block;
+  }
+
+  /** "ประถม4-6_ชนะเลิศ_PZQ.jpg": level, then award, then the team code. */
+  function posterFileName(r) {
+    const level = String(r.level || '').replace(/^ระดับ/, '').replace(/ศึกษาปีที่\s*/, '').replace(/\s+/g, '');
+    const award = String(r.award || '').replace(/\s+/g, '');
+    return [level, award, r.short].filter(Boolean).join('_') + '.jpg';
   }
 
   function imageWithSave(b64, fileName, alt) {

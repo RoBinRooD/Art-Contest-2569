@@ -3,7 +3,7 @@
   const { el, tag, LEVEL_ORDER, LEVEL_SHORT, LEVEL_FULL, AWARD_LABEL, Store } = App;
   const $ = id => document.getElementById(id);
   const LEVEL_FILE = { primary: '1_primary-4-6', m1: '2_secondary-1-3', m4: '3_secondary-4-6' };
-  const AWARD_FILE = { 1: 'winner', 2: 'runner-up-1', 3: 'runner-up-2', 4: 'honourable' };
+  const LEVEL_NAME = { primary: 'ประถม4-6', m1: 'มัธยม1-3', m4: 'มัธยม4-6' };   // start of a saved poster's file name
   const CORNER_STORE = 'artcontest.lastCorners';
   let level = 'primary';
   let editor = null;            // { code, sha, corners, rot, fit, paper, v }
@@ -525,7 +525,9 @@
       try { dir = await window.showDirectoryPicker({ mode: 'readwrite' }); } catch (e) { if (e.name === 'AbortError') return; }
     }
     const write = async (path, blob) => {
-      if (!dir) { const a = el('a', { attrs: { href: URL.createObjectURL(blob), download: path.replace(/\//g, '_') } }); document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 400)); return; }
+      // no folder access: plain downloads, named by the file alone (the full-size copy says so in its name)
+      const flat = path.split('/').pop().replace(/(\.\w+)$/, (path.indexOf('full-size/') === 0 ? '_ภาพเต็ม' : '') + '$1');
+      if (!dir) { const a = el('a', { attrs: { href: URL.createObjectURL(blob), download: flat } }); document.body.appendChild(a); a.click(); a.remove(); await new Promise(r => setTimeout(r, 400)); return; }
       const parts = path.split('/');
       let d = dir;
       for (const p of parts.slice(0, -1)) d = await d.getDirectoryHandle(p, { create: true });
@@ -536,12 +538,13 @@
       log.textContent = `กำลังสร้างภาพ ${sl.n}/${list.length}…`;
       const c = await fullCanvas(chosen(sl.team).sha);
       const r = await Poster.render(jobFor(sl, c), 1);
-      const name = `${String(sl.n).padStart(2, '0')}_${AWARD_FILE[sl.award]}_${sl.teamObj.short}.jpg`;
+      // level then award, e.g. "ประถม4-6_ชนะเลิศ_PZQ.jpg" (the team code keeps the four ชมเชย apart)
+      const name = `${LEVEL_NAME[lv]}_${AWARD_LABEL[sl.award].replace(/\s+/g, '')}_${sl.teamObj.short}.jpg`;
       await write(`facebook/${LEVEL_FILE[lv]}/${name}`, await Photo.toBlob(Poster.facebookCopy(r.canvas), 0.92));
       await write(`full-size/${LEVEL_FILE[lv]}/${name}`, await Photo.toBlob(r.canvas, 0.95));
       r.canvas.width = r.canvas.height = 0;
     }
-    await write(`facebook/${LEVEL_FILE[lv]}/caption.txt`, new Blob(['﻿' + captionText(lv)], { type: 'text/plain;charset=utf-8' }));
+    await write(`facebook/${LEVEL_FILE[lv]}/${LEVEL_NAME[lv]}_caption.txt`, new Blob(['﻿' + captionText(lv)], { type: 'text/plain;charset=utf-8' }));
     log.textContent = dir ? `บันทึกแล้ว ${list.length} ภาพ ในโฟลเดอร์ที่เลือก (facebook/ สำหรับโพสต์, full-size/ สำหรับเก็บ)` : `ดาวน์โหลดแล้ว ${list.length} ภาพ`;
   }
 
