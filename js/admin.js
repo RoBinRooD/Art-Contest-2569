@@ -141,6 +141,7 @@
       const names = el('div');
       t.members.forEach(m => names.appendChild(memberLine(m)));
       const status = el('td', { cls: 'hide-sm' }, t.status);
+      if (t.walkin) status.appendChild(tag('หน้างาน', 'ok'));
       if (t.statusClass === 'unknown') status.appendChild(tag('ไม่รู้จัก', 'warn'));
       if (t.statusClass === 'cancelled') status.appendChild(tag('ยกเลิก', 'bad'));
       t.flags.forEach(f => status.appendChild(tag(REASONS[f] || f, 'bad')));
@@ -440,6 +441,38 @@
   $('actorName').value = App.actor() === 'admin' ? '' : App.actor();
   $('saveConn').addEventListener('click', saveConnection);
   $('runTest').addEventListener('click', runTest);
+
+  // ---- teams that register at the event: added here, kept in the system's own log (the sheet stays untouched)
+  const lines = id => $(id).value.split(/\n+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  function renderWalkins() {
+    if (!Store.roster) return;
+    $('wkSchools').replaceChildren(...[...new Set(Store.activeTeams().map(t => t.school))].sort((x, y) => x.localeCompare(y, 'th')).map(n => el('option', { attrs: { value: n } })));
+    const list = Store.roster.teams.filter(t => t.walkin);
+    $('wkList').replaceChildren(...(list.length ? [el('div', { cls: 'muted', text: `ทีมหน้างานที่เพิ่มแล้ว ${list.length} ทีม` })] : []), ...list.map(t => el('div', { cls: 'row', attrs: { style: 'margin:4px 0' } },
+      el('b', { cls: 'code', text: t.short }), el('span', { text: `${LEVEL_SHORT[t.levelKey]} · ${t.school} · ${t.members.map(m => m.printName).join(', ')}${t.teacherNames.length ? ' · ครู ' + t.teacherNames.join(', ') : ''}` }),
+      el('button', { cls: 'link', text: 'ลบทีมนี้', on: { click: () => guarded(async () => {
+        if (!(await App.confirmBox(`ลบทีมหน้างาน ${t.short} (${t.school})? ใช้เมื่อเพิ่มผิดเท่านั้น`, 'ลบ'))) return;
+        await Api.call('removeWalkin', { code: t.code, actor: App.actor() }, { retries: 0 });
+        await Store.loadAll();
+      }) } }))));
+  }
+  Store.on(renderWalkins);
+  $('wkAdd').addEventListener('click', () => guarded(async () => {
+    const students = lines('wkStudents'), school = $('wkSchool').value.replace(/\s+/g, ' ').trim(), level = $('wkLevel').value;
+    const say = (text, kind) => $('wkMsg').replaceChildren(el('div', { cls: 'banner ' + kind, text }));
+    if (school.length < 2) return say('ใส่ชื่อโรงเรียนก่อน', 'bad');
+    if (!students.length) return say('ใส่ชื่อนักเรียนอย่างน้อย 1 คน', 'bad');
+    $('wkAdd').disabled = true;
+    try {
+      const r = await Api.call('addWalkin', { levelKey: level, school, students, teachers: lines('wkTeachers'), phone: $('wkPhone').value, actor: App.actor() }, { retries: 1, timeoutMs: 60000 });
+      await Store.loadAll();
+      $('wkMsg').replaceChildren(el('div', { cls: 'banner ok' },
+        el('div', { text: `เพิ่มแล้ว: ${school} · ${LEVEL_SHORT[level]} · นักเรียน ${students.length} คน — รหัสทีม` }),
+        el('div', { cls: 'wk-code', text: r.short }),
+        el('div', { text: 'เขียนรหัสนี้บนสติกเกอร์หลังภาพและป้ายรหัสใบสำรอง · เกียรติบัตร: แท็บเกียรติบัตร → อัปโหลดและเผยแพร่ → แสดงลิงก์ทุกทีม' })));
+      ['wkSchool', 'wkStudents', 'wkTeachers', 'wkPhone'].forEach(id => { $(id).value = ''; });
+    } finally { $('wkAdd').disabled = false; }
+  }));
 
   // ---- check-in by student helpers: QR to checkin.html with the staff key; this tab refreshes itself meanwhile
   async function showStaffQr(renew) {

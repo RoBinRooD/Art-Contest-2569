@@ -105,3 +105,9 @@ button.small { padding: 6px 10px; font-size: 14px; }
 .print-links { display: flex; flex-direction: column; gap: 8px; max-width: 460px; }
 header.top .fresh { margin-left: auto; }
 @media (max-width: 640px) { th.hide-sm, td.hide-sm { display: none; } }
+
+/* walk-in team form */
+.walkin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px 14px; }
+.walkin-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+.walkin-form input, .walkin-form select, .walkin-form textarea { flex: none; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
+.wk-code { font-family: Consolas, monospace; font-size: 40px; font-weight: 700; letter-spacing: 3px; }
