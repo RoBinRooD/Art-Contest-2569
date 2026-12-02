@@ -474,6 +474,44 @@
     } finally { $('wkAdd').disabled = false; }
   }));
 
+  // ---- teachers added at the event (not in the registration), attached to one team of their school
+  function renderTeacherForm() {
+    if (!Store.roster) return;
+    const q = $('xtSchool').value.replace(/\s+/g, ' ').trim();
+    const teams = Store.activeTeams().filter(t => !q || t.school.includes(q));
+    const keep = $('xtTeam').value;
+    $('xtTeam').replaceChildren(...(q && teams.length <= 40 ? teams : []).map(t => el('option', { attrs: { value: t.code },
+      text: `${t.short} · ${LEVEL_SHORT[t.levelKey]} · ${t.school} · ${t.members.map(m => m.printName).join(', ')}${t.teacherNames.length ? '' : ' (ยังไม่มีครู)'}` })));
+    if ([...$('xtTeam').options].some(o => o.value === keep)) $('xtTeam').value = keep;
+    if (!q) $('xtTeam').appendChild(el('option', { text: '— พิมพ์ชื่อโรงเรียนก่อน —', attrs: { value: '' } }));
+    else if (!teams.length) $('xtTeam').appendChild(el('option', { text: '— ไม่พบทีมของโรงเรียนนี้ (ถ้าเป็นทีมใหม่ ให้เพิ่มทีมหน้างานก่อน) —', attrs: { value: '' } }));
+    else if (teams.length > 40) $('xtTeam').appendChild(el('option', { text: '— พิมพ์ชื่อโรงเรียนให้เจาะจงขึ้น —', attrs: { value: '' } }));
+    const added = Store.activeTeams().flatMap(t => (t.teachers || []).filter(x => x.extra).map(x => ({ t, x })));
+    $('xtList').replaceChildren(...(added.length ? [el('div', { cls: 'muted', text: `ครูที่เพิ่มหน้างานแล้ว ${added.length} คน` })] : []), ...added.map(({ t, x }) => el('div', { cls: 'row', attrs: { style: 'margin:4px 0' } },
+      el('span', { text: `${x.name} — ${t.school} (ทีม ${t.short})` }),
+      el('button', { cls: 'link', text: 'ลบ', on: { click: () => guarded(async () => {
+        if (!(await App.confirmBox(`ลบครู ${x.name} ออกจากทีม ${t.short}?`, 'ลบ'))) return;
+        await Api.call('removeTeacher', { code: t.code, name: x.name, actor: App.actor() }, { retries: 0 });
+        await Store.loadAll();
+      }) } }))));
+  }
+  Store.on(renderTeacherForm);
+  $('xtSchool').addEventListener('input', renderTeacherForm);
+  $('xtAdd').addEventListener('click', () => guarded(async () => {
+    const code = $('xtTeam').value, name = $('xtName').value.replace(/\s+/g, ' ').trim();
+    const say = (text, kind) => $('xtMsg').replaceChildren(el('div', { cls: 'banner ' + kind, text }));
+    if (!code) return say('เลือกทีมก่อน (พิมพ์ชื่อโรงเรียน แล้วเลือกทีม)', 'bad');
+    if (name.length < 2) return say('ใส่ชื่อคุณครู', 'bad');
+    $('xtAdd').disabled = true;
+    try {
+      const r = await Api.call('addTeacher', { code, name, actor: App.actor() }, { retries: 1, timeoutMs: 60000 });
+      const t = Store.team(code);
+      await Store.loadAll();
+      say(r.unchanged ? `ทีม ${t.short} มีครูชื่อนี้อยู่แล้ว` : `เพิ่มแล้ว: ${name} — ${t.school} (ทีม ${t.short}) · ไปที่แท็บเกียรติบัตร กด "อัปโหลดและเผยแพร่" เพื่อทำเกียรติบัตรของครู`, 'ok');
+      $('xtName').value = '';
+    } finally { $('xtAdd').disabled = false; }
+  }));
+
   // ---- check-in by student helpers: QR to checkin.html with the staff key; this tab refreshes itself meanwhile
   async function showStaffQr(renew) {
     if (renew && !(await App.confirmBox('เปลี่ยนคีย์เช็กชื่อ? ลิงก์/QR ที่แจกไปแล้วจะใช้ไม่ได้ ต้องให้นักศึกษาสแกนใหม่'))) return;
