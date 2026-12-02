@@ -111,3 +111,6 @@ header.top .fresh { margin-left: auto; }
 .walkin-form label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
 .walkin-form input, .walkin-form select, .walkin-form textarea { flex: none; width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; font-size: 16px; }
 .wk-code { font-family: Consolas, monospace; font-size: 40px; font-weight: 700; letter-spacing: 3px; }
+dialog.move-walkin { width: min(640px, 94vw); box-sizing: border-box; }
+dialog.move-walkin label { display: block; font-size: 14px; margin-top: 8px; }
+dialog.move-walkin input, dialog.move-walkin select { width: 100%; box-sizing: border-box; padding: 10px 12px; margin-bottom: 4px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); font: inherit; }
