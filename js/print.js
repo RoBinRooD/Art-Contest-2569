@@ -201,6 +201,38 @@
     return out;
   }
 
+  // The same list on ONE landscape A4 sheet: a column per level; the type is shrunk until every column fits.
+  function mc1() {
+    const cols = LEVEL_ORDER.map(level => {
+      const rows = Store.awardRows(level).filter(r => r.team).sort((a, b) => b.award - a.award || a.order - b.order);
+      const col = el('div', { cls: 'mc1-col' }, el('div', { cls: 'mc1-level', text: LEVEL_FULL[level] }));
+      rows.forEach(r => {
+        const t = Store.team(r.team);
+        if (!t) return;
+        col.appendChild(el('div', { cls: 'mc1-entry' },
+          el('div', { cls: 'mc1-award' }, AWARD_LABEL[r.award], el('span', { cls: 'mc1-code', text: ' · ทีม ' + t.short })),
+          el('div', { cls: 'mc1-school', text: t.school }),
+          t.members.map(m => el('div', { cls: App.isAbsent(t, m) ? 'absent' : '', text: m.printName + (App.isAbsent(t, m) ? '  (ไม่ได้มา)' : '') }))));
+      });
+      if (!rows.length) col.appendChild(el('div', { text: 'ยังไม่มีผลรางวัล' }));
+      return col;
+    });
+    return [el('div', { cls: 'mc1' },
+      el('div', { cls: 'mc1-head' }, el('b', { text: 'รายชื่อผู้ได้รับรางวัล สำหรับพิธีกร' }), ' · ประกาศจากชมเชยขึ้นไป (บนลงล่าง)',
+        Store.locked() ? null : el('span', { cls: 'mc1-draft', text: '  ร่าง — ยังไม่ล็อกผลรางวัล ห้ามใช้ประกาศจริง' })),
+      el('div', { cls: 'mc1-cols' }, cols))];
+  }
+  function fitMc1() {
+    const box = $('out').querySelector('.mc1'), cols = box.querySelector('.mc1-cols');
+    const fits = () => [...cols.children].every(c => c.scrollHeight <= cols.clientHeight + 1);
+    for (let pt = 13; pt >= 7; pt -= 0.25) {
+      box.style.fontSize = pt + 'pt';
+      if (fits()) break;
+    }
+    $('status').textContent = fits() ? `พร้อมพิมพ์ · หน้าเดียว แนวนอน · ตัวอักษร ${parseFloat(box.style.fontSize)}pt`
+      : '⚠ รายชื่อยาวเกินหน้าเดียว บรรทัดล่างจะถูกตัด — ใช้ "รายชื่อสำหรับพิธีกร" แบบหลายหน้าแทน';
+  }
+
   // A4 sign with the one QR everybody can scan for the participation certificate.
   function certqr() {
     const url = location.origin + location.pathname.replace(/[^/]*$/, '') + 'cert.html?openExternalBrowser=1';
@@ -243,7 +275,7 @@
     return pages;
   }
 
-  const SECTIONS = { slips, stickers, cards, judges, master, station, mc, certqr, bundles };
+  const SECTIONS = { slips, stickers, cards, judges, master, station, mc, mc1, certqr, bundles };
 
   function render() {
     const name = (location.hash || '#slips').slice(1);
@@ -259,7 +291,8 @@
     const foot = `${DEMO ? 'ข้อมูลตัวอย่าง (ไม่ใช่ข้อมูลจริง) · ' : ''}ข้อมูลตาราง ณ ${App.dateTimeOf(r.readAt)} · ${r.counts.teams} ทีม · ${r.counts.students} คน · ระบบเกียรติบัตร 2569`;
     $('footer').textContent = foot;
     // On paper the footer goes in the page margin, so it never covers the last lines of a long list.
-    $('pageFooterStyle').textContent = `@page { @bottom-right { content: "${foot.replace(/["\\]/g, '')}"; font-size: 8pt; color: #555; } }`;
+    if (fn === mc1) fitMc1();
+    $('pageFooterStyle').textContent = `${fn === mc1 ? '@page { size: A4 landscape; } ' : ''}@page { @bottom-right { content: "${foot.replace(/["\\]/g, '')}"; font-size: 8pt; color: #555; } }`;
     document.title = $('section').selectedOptions[0].textContent + ' — พิมพ์';
     countCheck(name);
   }
@@ -284,7 +317,7 @@
       const names = name === 'slips' ? out.querySelectorAll('.slip tbody tr').length : name === 'master' ? out.querySelectorAll('table.master td:nth-child(3) div').length : null;
       const ok = made[1] === n && (names === null || names === students);
       banner(ok ? 'ok' : 'bad', `${ok ? '✓ ครบ' : '✗ ไม่ครบ'}: ${made[0]} ${made[1]} จาก ${n} ${ONLY_NEW ? 'ทีมหน้างาน (เฉพาะทีมที่เพิ่มในวันงาน)' : 'ทีมในตารางรับสมัคร'}${names !== null ? ` · รายชื่อนักเรียน ${names} จาก ${students} คน` : ''} (${per})`);
-    } else if (name !== 'station' && name !== 'certqr') {
+    } else if (name !== 'station' && name !== 'certqr' && name !== 'mc1') {
       parts.push(el('div', { attrs: { style: 'margin-top:6px' }, text: `ตารางรับสมัคร: ${n} ทีม · ${students} คน (${per})` }));
     }
     if (r.fromSnapshot) banner('bad', 'อ่านตารางรับสมัครสดไม่สำเร็จ — กำลังใช้ข้อมูลสำรองครั้งก่อน อาจไม่ใช่ข้อมูลล่าสุด กดโหลดหน้านี้ใหม่ก่อนพิมพ์');

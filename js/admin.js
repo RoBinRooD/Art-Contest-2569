@@ -396,6 +396,7 @@
         el('div', { cls: 'banner ok', text: `ล็อกโดย ${lock.value.by} เมื่อ ${App.dateTimeOf(lock.at)} — แก้ผลรางวัลไม่ได้จนกว่าจะปลดล็อก (การเช็กอินยังแก้ได้)` }),
         el('div', { cls: 'row' },
           el('a', { cls: 'btn', text: 'พิมพ์รายชื่อสำหรับพิธีกร', attrs: { href: 'print.html#mc', target: '_blank', rel: 'noopener' } }),
+          el('a', { cls: 'btn', text: 'รายชื่อพิธีกร (หน้าเดียว)', attrs: { href: 'print.html#mc1', target: '_blank', rel: 'noopener' } }),
           el('button', { cls: 'secondary', text: 'ดาวน์โหลดรายชื่อสำหรับทำเกียรติบัตรรางวัล', on: { click: downloadWinners } }),
           el('button', { cls: 'secondary', text: 'ปลดล็อก', on: { click: () => guarded(async () => {
             if (!(await App.confirmBox('ปลดล็อกผล? ใช้เมื่อต้องแก้ผลรางวัลเท่านั้น'))) return;
