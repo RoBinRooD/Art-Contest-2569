@@ -56,7 +56,19 @@
     return { canvas: c, small: px < 76 * sx || (school && spx < 46 * sx) };
   }
 
-  const certHash = (name, school) => fnv(`${name}|${school}|${LAYOUT}|${certShift}|${Poster.font}|${templateSig}`);
+  // setting:certGen is raised by "อัปโหลดใหม่ทั้งหมด": every hash changes, so every certificate is made and sent again
+  // (for when files were deleted from the Drive folder by hand). 0 leaves the hashes as they always were.
+  const certGen = () => Number(Store.val('setting:certGen')) || 0;
+  const certHash = (name, school) => fnv(`${name}|${school}|${LAYOUT}|${certShift}|${Poster.font}|${templateSig}${certGen() ? '|g' + certGen() : ''}`);
+
+  async function republishAll() {
+    if (!(await App.confirmBox('สร้างและอัปโหลดเกียรติบัตรเข้าร่วมใหม่ทั้งหมด?\nใช้เมื่อไฟล์ในโฟลเดอร์ Drive ถูกลบหรือหาย ใช้เวลาราว 10–15 นาที และต้องเปิดหน้านี้ค้างไว้', 'อัปโหลดใหม่ทั้งหมด'))) return;
+    await ensureTemplate();
+    if (!template) throw new Error('ยังไม่มีเทมเพลต — อัปโหลดครั้งแรกในข้อ 1');
+    const cur = Store.state['setting:certGen'];
+    await Store.set('setting:certGen', certGen() + 1, cur ? cur.v : 0);
+    await publish();
+  }
 
   function renderSummary() {
     const box = $('certSummary');
@@ -514,6 +526,7 @@
   $('certDown').addEventListener('click', () => guarded(() => saveCertShift(0.01), 'certPreviewMsg'));
   $('tplImport').addEventListener('click', () => guarded(importFromDrive, 'tplResult'));
   $('certPublish').addEventListener('click', () => guarded(publish, 'certPublishMsg'));
+  $('certRepublish').addEventListener('click', () => guarded(republishAll, 'certPublishMsg'));
   $('certOpen').addEventListener('click', () => guarded(toggleOpen, 'certPublishMsg'));
   $('certLinks').addEventListener('click', () => guarded(showLinks));
   // Only while this tab is open; opening the tab renders it.
