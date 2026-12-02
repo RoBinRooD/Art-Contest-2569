@@ -272,13 +272,18 @@
   function drawSource() {
     const cv = $('edSource'), ctx = cv.getContext('2d');
     if (!editor || !editor.src) { cv.width = 600; cv.height = 60; ctx.clearRect(0, 0, 600, 60); return; }
-    const maxW = Math.min(900, $('edSourceWrap').clientWidth || 900);
+    // A margin around the photo, so a corner handle on (or a little past) the photo's edge stays whole and grabbable.
+    const P = SRC_PAD;
+    const maxW = Math.min(900, $('edSourceWrap').clientWidth || 900) - 2 * P;
     const s = Math.min(maxW / editor.src.width, 640 / editor.src.height);
-    cv.width = Math.round(editor.src.width * s); cv.height = Math.round(editor.src.height * s);
-    ctx.drawImage(editor.src, 0, 0, cv.width, cv.height);
-    const pts = editor.corners.map(([x, y]) => [x * cv.width, y * cv.height]);
+    const w = Math.round(editor.src.width * s), h = Math.round(editor.src.height * s);
+    cv.width = w + 2 * P; cv.height = h + 2 * P;
+    cv.style.maxWidth = '100%';
+    ctx.fillStyle = '#d9d9d9'; ctx.fillRect(0, 0, cv.width, cv.height);
+    ctx.drawImage(editor.src, P, P, w, h);
+    const pts = editor.corners.map(([x, y]) => [P + clampCorner(x) * w, P + clampCorner(y) * h]);
     ctx.fillStyle = 'rgba(0,0,0,0.35)';
-    ctx.beginPath(); ctx.rect(0, 0, cv.width, cv.height);
+    ctx.beginPath(); ctx.rect(P, P, w, h);
     ctx.moveTo(...pts[0]); pts.slice(1).reverse().forEach(p => ctx.lineTo(...p)); ctx.closePath();
     ctx.fill('evenodd');
     ctx.strokeStyle = '#ff3b6b'; ctx.lineWidth = 2;
@@ -288,6 +293,9 @@
       ctx.fillStyle = i === editor.drag ? '#ffd400' : '#ffffff'; ctx.fill(); ctx.stroke();
     });
   }
+
+  const SRC_PAD = 56;   // a handle may sit 5% past the edge (up to ~45px) and has a 9px radius
+  const clampCorner = v => Math.min(1.05, Math.max(-0.05, v));
 
   let previewTimer = 0;
   function schedulePreview() {
@@ -307,18 +315,24 @@
 
   function hookSourceCanvas() {
     const cv = $('edSource');
-    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    // pointer -> position on the photo (0..1), allowing for the margin and for the canvas being scaled by CSS
+    const dims = () => ({ w: cv.width - 2 * SRC_PAD, h: cv.height - 2 * SRC_PAD });
+    const pos = e => {
+      const r = cv.getBoundingClientRect(), d = dims();
+      return [((e.clientX - r.left) * cv.width / r.width - SRC_PAD) / d.w, ((e.clientY - r.top) * cv.height / r.height - SRC_PAD) / d.h];
+    };
     cv.addEventListener('pointerdown', e => {
       if (!editor || !editor.src) return;
       const [x, y] = pos(e);
       let best = -1, bd = 1e9;
-      editor.corners.forEach(([cx, cy], i) => { const d = Math.hypot((cx - x) * cv.width, (cy - y) * cv.height); if (d < bd) { bd = d; best = i; } });
+      const d0 = dims();
+      editor.corners.forEach(([cx, cy], i) => { const d = Math.hypot((clampCorner(cx) - x) * d0.w, (clampCorner(cy) - y) * d0.h); if (d < bd) { bd = d; best = i; } });
       if (bd < 40) { editor.drag = best; cv.setPointerCapture(e.pointerId); drawSource(); }
     });
     cv.addEventListener('pointermove', e => {
       if (!editor || editor.drag < 0) return;
       const [x, y] = pos(e);
-      editor.corners[editor.drag] = [Math.min(1.05, Math.max(-0.05, x)), Math.min(1.05, Math.max(-0.05, y))];
+      editor.corners[editor.drag] = [clampCorner(x), clampCorner(y)];
       drawSource();
     });
     const end = () => { if (editor && editor.drag >= 0) { editor.drag = -1; drawSource(); schedulePreview(); } };
