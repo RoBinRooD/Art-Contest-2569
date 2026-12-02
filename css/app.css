@@ -75,7 +75,14 @@ img.proof-raw { width: 100%; border-radius: 6px; }
 .cert-cell { border: 1px solid var(--border); border-radius: 8px; padding: 6px; }
 .cert-thumb { width: 100%; height: auto; display: block; }
 label.link { color: var(--accent); text-decoration: underline; cursor: pointer; }
-@media (max-width: 900px) { .editor { grid-template-columns: 1fr; } }
+.ed-text { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border); }
+.ed-text h3 { margin: 0 0 4px; font-size: 16px; }
+.ed-text-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.ed-text label { display: block; font-size: 14px; }
+.ed-text textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 8px; margin-top: 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); color: var(--text); resize: vertical; }
+.ed-text-sliders { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 12px; align-items: end; margin-top: 10px; }
+.ed-text-sliders input[type=range] { width: 100%; display: block; margin-top: 4px; }
+@media (max-width: 900px) { .editor { grid-template-columns: 1fr; } .ed-text-grid, .ed-text-sliders { grid-template-columns: 1fr; } }
 label.btn, a.btn { display: inline-block; padding: 10px 16px; border-radius: 8px; background: var(--accent); color: #fff; text-decoration: none; }
 button.link { background: none; border: none; color: var(--accent); padding: 6px 4px; text-decoration: underline; }
 button.small { padding: 6px 10px; font-size: 14px; }
